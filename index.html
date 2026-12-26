@@ -197,7 +197,7 @@ dialog::backdrop{background:rgba(6,20,24,.62)}
   <details><summary>איך משחקים?</summary>
     <ol>
       <li>בכל סיבוב יש כרטיס עם שני קצוות, ומספר סודי בין 0 ל-10&rlm;.</li>
-      <li>רק הרמזן רואה את המספר, והוא נותן רמז שמתאים למקום הזה על הסקאלה.</li>
+      <li>רק נותן הרמז רואה את המספר, והרמז שלו צריך להתאים למקום הזה על הסקאלה.</li>
       <li>כל השאר מהמרים בסתר איפה המספר נמצא.</li>
       <li>פגיעה מדויקת: 3 נקודות. טעות של דרגה אחת: נקודה אחת.</li>
     </ol>
@@ -212,7 +212,7 @@ dialog::backdrop{background:rgba(6,20,24,.62)}
     <button class="btn block" data-act="share">שיתוף קישור לחדר</button>
   </div>
   <div class="card">
-    <div class="lab">כמה פעמים כל אחד יהיה רמזן?</div>
+    <div class="lab">כמה פעמים כל אחד ייתן רמז?</div>
     <div class="seg" id="turns"><button data-turns="1">1</button><button data-turns="2">2</button><button data-turns="3">3</button><button data-turns="0">בלי הגבלה</button></div>
   </div>
   <button class="btn primary block" id="btn-start">התחלה</button>
@@ -251,7 +251,7 @@ dialog::backdrop{background:rgba(6,20,24,.62)}
     <button class="btn" data-act="addcard">הוספת כרטיס לחפיסה</button>
     <button class="btn" data-act="share">שיתוף קישור לחדר</button>
     <button class="btn" data-act="color">החלפת צבע</button>
-    <button class="btn" id="m-skip" data-act="skip">דילוג על הרמזן</button>
+    <button class="btn" id="m-skip" data-act="skip">דילוג על נותן הרמז</button>
     <button class="btn" id="m-end" data-act="end">סיום המשחק</button>
     <button class="link bad" data-act="leave">יציאה מהחדר</button>
   </div></dialog>
@@ -278,7 +278,7 @@ dialog::backdrop{background:rgba(6,20,24,.62)}
 <script>
 (() => {
 'use strict';
-const APP_VERSION = '2026-12-26a';
+const APP_VERSION = '2026-12-26b';
 /* ההגדרות האלה ציבוריות מטבען. מי יכול לקרוא ולכתוב נקבע ב-database.rules.json */
 firebase.initializeApp({
   apiKey: "AIzaSyB44RznBFMQumbZ9Nn7Vagv62ZJ5nskry8",
@@ -599,7 +599,7 @@ function newRound(psychicId, card) {
   const n = S.room.round ? S.room.round.num + 1 : 1;
   return { id: 'r' + n, num: n, psychicId, card, state: 'clue' };
 }
-/* הרמזן הבא: מי שהיה רמזן הכי מעט פעמים, ואז לפי סדר הכניסה */
+/* נותן הרמז הבא: מי שנתן רמז הכי מעט פעמים, ואז לפי סדר הכניסה */
 function nextPsychic(fresh) {
   const t = {}, lim = S.room.settings.turnsEach, prev = !fresh && S.room.round && S.room.round.psychicId;
   if (!fresh) for (const r of Object.values(S.room.results || {})) t[r.psychicId] = (t[r.psychicId] || 0) + 1;
@@ -638,7 +638,7 @@ const lockBet = () => run(async () => {
 const unlockBet = () => run(() => roomRef('locked/' + me.uid).remove());
 const reveal = () => run(() => roomRef('round/state').set('revealed'));
 
-/* המספר הסודי נמצא מחוץ לחדר. רק הרמזן יכול לקרוא אותו לפני החשיפה */
+/* המספר הסודי נמצא מחוץ לחדר. רק נותן הרמז יכול לקרוא אותו לפני החשיפה */
 async function loadTarget(id) {
   const ref = db.ref(`targets/${S.code}/${id}`);
   for (let i = 0; i < 5 && S.rid === id; i++) {
@@ -733,7 +733,7 @@ function renderPlayers() {
   el.innerHTML = players().map(p => {
     const psy = play && p.id === r.psychicId, lk = play && r.state === 'betting' && !psy && isLocked(p.id);
     const got = res && res.bets && res.bets[p.id] != null ? points(res.bets[p.id], res.target) : 0;
-    const info = [p.name, p.id === me.uid && 'אני', !p.online && 'לא מחובר', psy && 'רמזן', lk && 'נעל הימור', play && score(p.id) + ' נקודות'].filter(Boolean).join(', ');
+    const info = [p.name, p.id === me.uid && 'אני', !p.online && 'לא מחובר', psy && 'נותן הרמז', lk && 'נעל הימור', play && score(p.id) + ' נקודות'].filter(Boolean).join(', ');
     return `<li><button class="chip${p.id === me.uid ? ' me' : ''}${p.online ? '' : ' off'}" data-p="${esc(p.id)}" aria-label="${esc(info)}">${dot(p, lk ? '<span class="tick">✓</span>' : psy ? '<span class="psyb">?</span>' : '')}<bdi class="nm">${esc(p.name)}</bdi>${!play && p.id === S.room.hostId ? '<span class="tagp">מארח</span>' : ''}${play ? `<span class="sc">${score(p.id)}</span>` : ''}${got ? `<span class="plus">+${got}</span>` : ''}</button></li>`;
   }).join('');
 }
@@ -811,7 +811,7 @@ function renderDial() {
   $$('#dial .w').forEach(w => { const d = target == null ? 9 : Math.abs(+w.dataset.v - target); w.classList.toggle('t3', d === 0); w.classList.toggle('t1', d === 1); });
   $$('#dial .num').forEach(n => n.classList.toggle('on3', target != null && +n.dataset.n === target));
   $('#dl-shut').classList.toggle('open', !(r.state === 'clue' && !psy));
-  /* בלי סמנים (אצל הרמזן) כותבים על הפלחים כמה הם שווים */
+  /* בלי סמנים (אצל נותן הרמז) כותבים על הפלחים כמה הם שווים */
   $('#dl-pts').innerHTML = target != null && !res ? [-1, 0, 1].map(d => target + d).filter(v => v >= 0 && v <= 10).map(v => { const [x, y] = pt(112, mid(v)); return `<text class="pt${v === target ? ' p3' : ''}" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${v === target ? 3 : 1}</text>`; }).join('') : '';
   const showN = !psy && S.pick != null && r.state === 'betting', nd = $('#dl-needle');
   nd.classList.toggle('hidden', !showN);
@@ -859,7 +859,7 @@ function renderSay() {
   const r = S.room.round, psy = isPsy(), clue = r.clue ? `<div class="clue"><bdi>${esc(r.clue)}</bdi></div>` : '';
   const res = (S.room.results || {})[r.id];
   let hint = '';
-  if (r.state === 'clue') hint = psy ? (S.target == null ? 'מגרילים מספר' : `המספר הסודי הוא ${S.target}. מה נמצא שם?`) : (S.room.players[r.psychicId] || {}).online ? 'חושבים על רמז' : 'הרמזן לא מחובר';
+  if (r.state === 'clue') hint = psy ? (S.target == null ? 'מגרילים מספר' : `המספר הסודי הוא ${S.target}. מה נמצא שם?`) : (S.room.players[r.psychicId] || {}).online ? 'חושבים על רמז' : 'נותן הרמז לא מחובר';
   else if (r.state === 'betting') {
     const all = players().filter(p => p.id !== r.psychicId && (p.online || isLocked(p.id))), n = all.filter(p => isLocked(p.id)).length;
     hint = psy || isLocked(me.uid) ? `נעלו ${n} מתוך ${all.length}` : S.pick == null ? 'איפה זה על הסקאלה?' : 'אפשר עוד לשנות';
