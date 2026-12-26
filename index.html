@@ -111,7 +111,7 @@ body.ingame .wrap{padding-bottom:0;padding-top:8px}
 .end i{font-style:normal;font-family:var(--body);font-weight:700;font-size:14px;color:var(--muted);flex:none}
 .end span{flex:1;text-align:center}
 .end.b{flex-direction:row-reverse}
-.dialbox{width:100%;max-width:min(480px,calc((100dvh - 290px - var(--pb,56px))*1.72));min-width:270px;margin:auto}
+.dialbox{width:100%;max-width:min(480px,calc((100dvh - 330px - var(--pb,56px))*1.72));min-width:270px;margin:auto}
 #dial{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none;overflow:visible}
 #dial{outline:none}
 body.kb #dial:focus-visible{outline:3px solid var(--lead);border-radius:20px}
@@ -132,6 +132,9 @@ body.kb #dial:focus-visible{outline:3px solid var(--lead);border-radius:20px}
 #dial .grow{transform-origin:200px 206px;animation:grow .5s cubic-bezier(.3,1.2,.5,1) backwards}
 @keyframes grow{from{transform:scale(0)}to{transform:none}}
 #dial.play{cursor:pointer}
+.sides{display:flex;justify-content:space-between;gap:16px;padding:3px 2% 0;font-weight:600;font-size:16px;line-height:1.15}
+.sides span{max-width:47%;overflow-wrap:anywhere;text-align:right}
+.sides span:last-child{text-align:left}
 .say{text-align:center;min-height:66px;margin-top:4px;display:flex;flex-direction:column;justify-content:center}
 .say .clue{font-family:var(--display);font-size:clamp(24px,7.2vw,30px);line-height:1.15;overflow-wrap:anywhere}
 .say .hint{font-weight:500;color:var(--muted);font-size:18px}
@@ -229,7 +232,8 @@ dialog::backdrop{background:rgba(6,20,24,.62)}
   </div>
   <div class="ends"><div class="end a"><span id="g-a"></span></div><div class="end b"><span id="g-b"></span></div></div>
   <div class="say" id="g-say" aria-live="polite"></div>
-  <div class="dialbox"><svg id="dial" viewBox="0 0 400 212" role="slider" aria-label="ההימור שלי" aria-valuemin="0" aria-valuemax="180" tabindex="0"></svg></div>
+  <div class="dialbox"><svg id="dial" viewBox="0 0 400 212" role="slider" aria-label="ההימור שלי" aria-valuemin="0" aria-valuemax="180" tabindex="0"></svg>
+    <div class="sides"><span id="g-a2"></span><span id="g-b2"></span></div></div>
   <input type="text" id="g-clue" class="hidden" maxlength="60" placeholder="הרמז שלך" aria-label="רמז בכתב" enterkeyhint="done">
   <div class="acts" id="g-acts"></div>
 </section>
@@ -248,7 +252,7 @@ dialog::backdrop{background:rgba(6,20,24,.62)}
 
 <dialog id="d-menu"><div class="dh"><h2>תפריט</h2><button class="icon" data-close aria-label="סגירה">✕</button></div>
   <div class="menu">
-    <button class="btn" data-act="addcard">הוספת כרטיס לחפיסה</button>
+    <button class="btn" data-act="addcard">הוספת כרטיס למאגר</button>
     <button class="btn" data-act="share">שיתוף קישור לחדר</button>
     <button class="btn" data-act="color">החלפת צבע</button>
     <button class="btn" id="m-skip" data-act="skip">דילוג על נותן הרמז</button>
@@ -265,7 +269,7 @@ dialog::backdrop{background:rgba(6,20,24,.62)}
     <form class="stack" id="dc-form">
       <div><label class="lab" for="dc-a">הקצה הימני</label><input type="text" id="dc-a" maxlength="30" placeholder="למשל: זול" autocomplete="off"></div>
       <div><label class="lab" for="dc-b">הקצה השמאלי</label><input type="text" id="dc-b" maxlength="30" placeholder="למשל: יקר" autocomplete="off"></div>
-      <label class="check"><input type="checkbox" id="dc-save">לשמור גם למשחקים הבאים</label>
+      <p class="muted" style="margin:0;font-size:15px;font-weight:500">הכרטיס יצטרף למאגר, ויופיע גם במשחקים הבאים.</p>
       <button class="btn block" id="dc-ok"></button>
     </form>
   </div></dialog>
@@ -278,7 +282,7 @@ dialog::backdrop{background:rgba(6,20,24,.62)}
 <script>
 (() => {
 'use strict';
-const APP_VERSION = '2026-12-26f';
+const APP_VERSION = '2026-12-26g';
 /* ההגדרות האלה ציבוריות מטבען. מי יכול לקרוא ולכתוב נקבע ב-database.rules.json */
 firebase.initializeApp({
   apiKey: "AIzaSyB44RznBFMQumbZ9Nn7Vagv62ZJ5nskry8",
@@ -573,8 +577,8 @@ function openCard(mode) {
   $('#dc-title').textContent = swap ? 'החלפת כרטיס' : 'כרטיס חדש';
   $('#dc-random').classList.toggle('hidden', !swap);
   $('#dc-warn').classList.toggle('hidden', !(swap && S.room.round.state === 'betting'));
-  $('#dc-ok').textContent = swap ? 'לשחק עם הכרטיס הזה' : 'הוספה לחפיסה';
-  $('#dc-a').value = $('#dc-b').value = ''; $('#dc-save').checked = false;
+  $('#dc-ok').textContent = swap ? 'לשחק עם הכרטיס הזה' : 'הוספה למאגר';
+  $('#dc-a').value = $('#dc-b').value = '';
   $$('dialog[open]').forEach(d => d.close());
   $('#d-card').showModal();
 }
@@ -593,21 +597,17 @@ $('#dc-form').addEventListener('submit', async e => {
   if (!a || !b) { toast('צריך למלא את שני הקצוות'); return; }
   if (a.toLowerCase() === b.toLowerCase()) { toast('שני הקצוות זהים'); return; }
   const k = pairKey(a, b), dup = deck().find(c => pairKey(c.a, c.b) === k);
-  if (dup && cardMode === 'add') { toast('הכרטיס הזה כבר בחפיסה'); return; }
+  if (dup && cardMode === 'add') { toast('הכרטיס הזה כבר במאגר'); return; }
   const btn = $('#dc-ok'); btn.disabled = true;
   try {
     let id = dup && dup.id;
     if (!dup) {
-      if ($('#dc-save').checked) {
-        const ref = db.ref('savedCards').push(); id = 's' + ref.key;
-        await ref.set({ a, b, by: me.uid, createdAt: SV });
-      } else {
-        const ref = roomRef('roomCards').push(); id = 'm' + ref.key;
-        await ref.set({ a, b, by: me.uid });
-      }
+      /* כל כרטיס חדש נכנס למאגר המשותף לכל החדרים */
+      const ref = db.ref('savedCards').push(); id = 's' + ref.key;
+      await ref.set({ a, b, by: me.uid, createdAt: SV });
     }
     if (cardMode === 'swap') await swapCard({ id, a, b }, { ['usedCards/' + id]: true });
-    else { $('#d-card').close(); toast('הכרטיס נוסף לחפיסה'); }
+    else { $('#d-card').close(); toast('הכרטיס נוסף למאגר'); }
   } catch (err) { toast(NETERR); }
   btn.disabled = false;
 });
@@ -883,6 +883,7 @@ function renderGame() {
   $('#g-round').textContent = 'סיבוב ' + (done + 1);
   $('#g-psy').innerHTML = psy ? 'הרמז שלך' : r.state === 'clue' ? '' : `הרמז של <bdi>${esc(pname(r.psychicId))}</bdi>`;
   $('#g-a').textContent = r.card.a; $('#g-b').textContent = r.card.b;
+  $('#g-a2').textContent = r.card.a; $('#g-b2').textContent = r.card.b;
   $('#g-swap').classList.toggle('hidden', !((psy || isHost()) && r.state !== 'revealed'));
   $('#g-clue').classList.toggle('hidden', !(psy && r.state === 'clue'));
   $('#m-skip').classList.toggle('hidden', !(isHost() && r.state !== 'revealed'));
@@ -892,18 +893,26 @@ function renderGame() {
 /* שורות שמתחלפות בזמן ההמתנה לרמז. ככל שעובר זמן, הן פחות סבלניות:
    בכל סיבוב שתי שורות מהקבוצה הראשונה, שתיים מהשנייה, ואז השלישית */
 const WAIT_LINES = [
-  ['רמז טוב לוקח זמן. רמז גרוע גם', 'הגלגלים מסתובבים', 'הרמז כבר על קצה הלשון', 'עוד רגע. או שניים. או שבעה', 'קצה חוט אותר, החיפושים נמשכים', 'יש רמז! לא, אזעקת שווא'],
-  ['לא לוחצים. טוב, קצת לוחצים', 'הרמז תקוע בפקק באיילון', 'השקט הזה מחשיד', 'זה רמז, לא עבודת דוקטורט', 'בינתיים אפשר להכין קפה', 'הסבלנות שלכם חשובה לנו'],
-  ['הקפה כבר התקרר', 'מישהו בדק דופק?', 'אולי נזמין פיצה?', 'גם את הפירמידות סיימו בסוף', 'בזמן הזה אפשר היה ללמוד סינית', 'הנכדים שלנו עוד יראו את הרמז', 'שולחים כלבי גישוש', 'פעם היינו צעירים, ואז חיכינו לרמז']
+  ['רמז טוב לוקח זמן. רמז גרוע גם', 'הגלגלים מסתובבים', 'הרמז כבר על קצה הלשון', 'עוד רגע. או שניים. או שבעה', 'קצה חוט אותר, החיפושים נמשכים', 'יש רמז! לא, אזעקת שווא', 'שקט, גאונות בתהליך', 'הרמז בתנור, עוד לא השחים', 'נשמעו רחשי חשיבה', 'הרעיון בדרך, רק מחפש חניה', 'מחממים מנועים', 'היה רעיון, אבל הוא ברח', 'טיוטה ראשונה נזרקה לפח', 'הרמז עושה מתיחות'],
+  ['לא לוחצים. טוב, קצת לוחצים', 'הרמז תקוע בפקק באיילון', 'השקט הזה מחשיד', 'זה רמז, לא עבודת דוקטורט', 'בינתיים אפשר להכין קפה', 'הסבלנות שלכם חשובה לנו', 'גם ווייז לא יודע מתי נגיע', 'הרמז ממתין לאישור ועד הבית', 'מישהו ניסה לכבות ולהדליק?', 'לא כועסים, רק מתגעגעים לרמז', 'הרמז יצא להביא חלב ולא חזר', 'מקומכם בתור לרמז: 1', 'הרמז אמר שהוא חמש דקות ממך', 'אולי נתחיל בלי הרמז?'],
+  ['הקפה כבר התקרר', 'מישהו בדק דופק?', 'אולי נזמין פיצה?', 'גם את הפירמידות סיימו בסוף', 'בזמן הזה אפשר היה ללמוד סינית', 'הנכדים שלנו עוד יראו את הרמז', 'שולחים כלבי גישוש', 'פעם היינו צעירים, ואז חיכינו לרמז', 'הרמז כבר הגיע לגיל גיוס', 'העציץ בסלון הספיק לפרוח', 'ארכיאולוגים עוד יגלו את הרמז', 'הרכבת הקלה תהיה מוכנה קודם', 'החלב במקרר כבר פג תוקף', 'הסוללה תיגמר לפני הרמז', 'יש סדרות שנגמרו מהר יותר', 'כבר עברנו לשעון קיץ', 'הפיצה הגיעה. הרמז עוד לא', 'מתחילים לשכוח מה הייתה השאלה']
 ];
 const WAIT_MS = 25000;
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+/* קודם שורות שעוד לא הופיעו במכשיר הזה. כשקבוצה נגמרת, מתחילים אותה מחדש */
+function freshLines(g, n) {
+  const seen = LS.get('lines', []), left = g.filter(x => !seen.includes(x));
+  if (left.length < 2) LS.set('lines', seen.filter(x => !g.includes(x)));
+  return shuffle(left).concat(shuffle(g.filter(x => seen.includes(x)))).slice(0, n);
+}
 function waitLine(rid) {
   const id = S.code + rid;
-  if (!S.wait || S.wait.id !== id) S.wait = { id, at: Date.now(), list: WAIT_LINES.flatMap((g, i) => shuffle(g).slice(0, i < 2 ? 2 : g.length)) };
+  if (!S.wait || S.wait.id !== id) S.wait = { id, at: Date.now(), list: WAIT_LINES.flatMap((g, i) => freshLines(g, i < 2 ? 2 : g.length)) };
   const n = Math.floor((Date.now() - S.wait.at) / WAIT_MS), L = S.wait.list, last = WAIT_LINES[2].length;
   /* כשהרשימה נגמרת, חוזרים רק על השורות האחרונות */
-  return L[n < L.length ? n : L.length - last + (n - L.length) % last];
+  const line = L[n < L.length ? n : L.length - last + (n - L.length) % last];
+  if (S.wait.shown !== line) { S.wait.shown = line; const seen = LS.get('lines', []); if (!seen.includes(line)) LS.set('lines', seen.concat(line)); }
+  return line;
 }
 setInterval(() => { const r = S.room && S.room.round; if (r && S.room.status === 'playing' && r.state === 'clue' && !isPsy()) renderSay(); }, 500);
 function renderSay() {
