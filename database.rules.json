@@ -158,7 +158,7 @@
         "$r": {
           ".read": "auth != null && $r === root.child('rooms/'+$code+'/round/id').val() && (root.child('rooms/'+$code+'/round/psychicId').val() === auth.uid || (root.child('rooms/'+$code+'/players/'+auth.uid).exists() && root.child('rooms/'+$code+'/round/state').val() === 'revealed'))",
           ".write": "auth != null && !data.exists() && $r === root.child('rooms/'+$code+'/round/id').val() && root.child('rooms/'+$code+'/round/psychicId').val() === auth.uid && root.child('rooms/'+$code+'/round/state').val() === 'clue'",
-          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10 && newData.val() % 1 === 0"
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 360 && newData.val() % 1 === 0"
         }
       }
     },
@@ -170,7 +170,7 @@
           "$uid": {
             ".read": "auth != null && auth.uid === $uid",
             ".write": "auth != null && auth.uid === $uid && root.child('rooms/'+$code+'/players/'+auth.uid).exists() && $r === root.child('rooms/'+$code+'/round/id').val() && root.child('rooms/'+$code+'/round/state').val() === 'betting' && !(root.child('rooms/'+$code+'/round/psychicId').val() === auth.uid)",
-            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10 && newData.val() % 1 === 0"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 360 && newData.val() % 1 === 0"
           }
         }
       }
