@@ -282,7 +282,7 @@ dialog::backdrop{background:rgba(6,20,24,.62)}
 <script>
 (() => {
 'use strict';
-const APP_VERSION = '2026-12-26g';
+const APP_VERSION = '2026-12-26h';
 /* ההגדרות האלה ציבוריות מטבען. מי יכול לקרוא ולכתוב נקבע ב-database.rules.json */
 firebase.initializeApp({
   apiKey: "AIzaSyB44RznBFMQumbZ9Nn7Vagv62ZJ5nskry8",
@@ -921,8 +921,8 @@ function renderSay() {
   let hint = '';
   if (r.state === 'clue') {
     const p = S.room.players[r.psychicId], who = `<bdi>${esc(pname(r.psychicId))}</bdi>`;
-    const big = psy ? (S.target == null ? 'מגרילים נקודה' : 'הנקודה הסודית כאן') : 'מחכים לרמז של ' + who;
-    put($('#g-say'), `<div class="big">${big}</div>` + (psy ? '<div class="hint">איזה רמז מתאים למקום הזה?</div>' : p && p.online ? `<div class="hint joke" aria-hidden="true">${esc(waitLine(r.id))}</div>` : '<div class="hint">אין חיבור כרגע. המארח יכול לדלג מהתפריט</div>'));
+    const big = psy ? (S.target == null ? 'מגרילים נקודה' : 'זה הזמן לתת רמז') : 'מחכים לרמז של ' + who;
+    put($('#g-say'), `<div class="big">${big}</div>` + (psy ? '<div class="hint">שווה להשקיע ברמז טוב כדי לקבל נקודות</div>' : p && p.online ? `<div class="hint joke" aria-hidden="true">${esc(waitLine(r.id))}</div>` : '<div class="hint">אין חיבור כרגע. המארח יכול לדלג מהתפריט</div>'));
     return;
   }
   if (r.state === 'betting') {
