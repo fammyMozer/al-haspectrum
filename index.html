@@ -49,7 +49,8 @@ h2{font-size:24px}
 :focus-visible{outline:3px solid var(--lead);outline-offset:3px}
 label.lab,.lab{display:block;font-weight:600;margin:0 0 6px}
 input[type=text],input[type=tel]{width:100%;font:500 18px var(--body);padding:10px 14px;border:2.5px solid var(--ink);border-radius:14px;background:var(--panel);color:var(--ink);min-height:50px}
-input::placeholder{color:var(--muted);opacity:.9}
+textarea{display:block;width:100%;font:500 18px/1.3 var(--body);padding:11px 14px;border:2.5px solid var(--ink);border-radius:14px;background:var(--panel);color:var(--ink);min-height:50px;max-height:98px;resize:none;overflow-y:auto}
+textarea::placeholder,input::placeholder{color:var(--muted);opacity:.9}
 .row{display:flex;gap:10px}.row>*{flex:1;min-width:0}.row>.fit{flex:none}
 .muted{color:var(--muted)}
 .stack{display:grid;gap:12px}
@@ -112,7 +113,7 @@ body.ingame .wrap{padding-bottom:0;padding-top:8px}
 .end i{font-style:normal;font-family:var(--body);font-weight:700;font-size:14px;color:var(--muted);flex:none}
 .end span{flex:1;text-align:center}
 .end.b{flex-direction:row-reverse}
-.dialbox{width:100%;max-width:min(480px,calc((100dvh - 330px - var(--pb,56px))*1.72));min-width:270px;margin:auto}
+.dialbox{width:100%;max-width:min(480px,calc((100dvh - 330px - var(--pb,56px) - var(--more,0px))*1.72));min-width:200px;margin:auto}
 #dial{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none;overflow:visible}
 #dial{outline:none}
 body.kb #dial:focus-visible{outline:3px solid var(--lead);border-radius:20px}
@@ -138,6 +139,7 @@ body.kb #dial:focus-visible{outline:3px solid var(--lead);border-radius:20px}
 .sides span:last-child{text-align:left}
 .say{text-align:center;min-height:66px;margin-top:4px;display:flex;flex-direction:column;justify-content:center}
 .say .clue{font-family:var(--display);font-size:clamp(24px,7.2vw,30px);line-height:1.15;overflow-wrap:anywhere}
+.say .clue.l{font-size:20px;line-height:1.2}.say .clue.xl{font-size:17px;line-height:1.25}
 .say .hint{font-weight:500;color:var(--muted);font-size:18px}
 .say .joke{animation:joke .5s ease-out}
 @keyframes joke{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -218,6 +220,7 @@ dialog::backdrop{background:rgba(6,20,24,.62)}
   <div class="card">
     <div class="lab">כמה פעמים כל אחד ייתן רמז?</div>
     <div class="seg" id="turns"><button data-turns="1">1</button><button data-turns="2">2</button><button data-turns="3">3</button><button data-turns="0">בלי הגבלה</button></div>
+    <label class="check" style="margin:12px 0 -6px"><input type="checkbox" id="l-sound">צלילים בטלפון שלי</label>
   </div>
   <button class="btn primary block" id="btn-start">התחלה</button>
   <p class="center muted" id="lobby-wait" style="font-weight:500;margin:10px 0"></p>
@@ -235,7 +238,7 @@ dialog::backdrop{background:rgba(6,20,24,.62)}
   <div class="say" id="g-say" aria-live="polite"></div>
   <div class="dialbox"><svg id="dial" viewBox="0 0 400 212" role="slider" aria-label="ההימור שלי" aria-valuemin="0" aria-valuemax="180" tabindex="0"></svg>
     <div class="sides"><span id="g-a2"></span><span id="g-b2"></span></div></div>
-  <input type="text" id="g-clue" class="hidden" maxlength="60" placeholder="הרמז שלך" aria-label="רמז בכתב" enterkeyhint="done">
+  <textarea id="g-clue" class="hidden" rows="1" maxlength="150" placeholder="הרמז שלך" aria-label="רמז בכתב" enterkeyhint="done"></textarea>
   <div class="acts" id="g-acts"></div>
 </section>
 
@@ -256,6 +259,7 @@ dialog::backdrop{background:rgba(6,20,24,.62)}
     <button class="btn" data-act="addcard">הוספת כרטיס למאגר</button>
     <button class="btn" data-act="share">שיתוף קישור לחדר</button>
     <button class="btn" data-act="color">החלפת צבע</button>
+    <button class="btn" id="m-sound" data-act="sound"></button>
     <button class="btn" id="m-skip" data-act="skip">דילוג על נותן הרמז</button>
     <button class="btn" id="m-end" data-act="end">סיום המשחק</button>
     <button class="link bad" data-act="leave">יציאה מהחדר</button>
@@ -283,7 +287,7 @@ dialog::backdrop{background:rgba(6,20,24,.62)}
 <script>
 (() => {
 'use strict';
-const APP_VERSION = '2026-12-26i';
+const APP_VERSION = '2026-12-26j';
 /* ההגדרות האלה ציבוריות מטבען. מי יכול לקרוא ולכתוב נקבע ב-database.rules.json */
 firebase.initializeApp({
   apiKey: "AIzaSyB44RznBFMQumbZ9Nn7Vagv62ZJ5nskry8",
@@ -358,6 +362,9 @@ async function needAuth() { const ok = await authReady; if (!ok) toast(NETERR); 
 
 const roomRef = p => db.ref('rooms/' + S.code + (p ? '/' + p : ''));
 const players = () => { const o = (S.room && S.room.players) || {}; return Object.keys(o).map(id => ({ id, ...o[id] })).sort((a, b) => a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1)); };
+/* מי שעבר לרגע לאפליקציה אחרת נחשב עדיין במשחק, עד דקה. מי שיצא בעצמו מסומן ב-lastSeen אפס */
+const AWAY_MS = 60000;
+const here = p => !!p && (p.online || (p.lastSeen || 0) > now() - AWAY_MS);
 const isHost = () => !!S.room && S.room.hostId === me.uid;
 const isPsy = () => !!(S.room && S.room.round && S.room.round.psychicId === me.uid);
 const pname = id => { const p = S.room && S.room.players && S.room.players[id]; return p ? p.name : 'שחקן שיצא'; };
@@ -375,6 +382,8 @@ function score(id) {
   }
   return n;
 }
+const isReady = id => !!(S.room.round && S.room.ready && S.room.ready[id] === S.room.round.id);
+const notReady = () => players().filter(p => here(p) && !isReady(p.id));
 const isLocked = id => !!(S.room.round && S.room.locked && S.room.locked[id] === S.room.round.id);
 
 function show(name) {
@@ -481,13 +490,15 @@ function enterRoom(code) {
   const pref = roomRef('players/' + me.uid);
   S.conn = db.ref('.info/connected');
   S.connCb = S.conn.on('value', s => {
-    if (s.val() !== true) return;
+    S.online = s.val() === true;
+    if (!S.online) return;
     pref.onDisconnect().update({ online: false, lastSeen: SV }).catch(() => {});
     pref.update({ online: true }).catch(() => {});
   });
   S.savedRef = db.ref('savedCards');
   S.savedCb = S.savedRef.on('value', s => { S.saved = s.val() || {}; }, () => {});
   S.ref = roomRef();
+  keepAwake();
   S.cb = S.ref.on('value', s => onRoom(s.val()), () => toast(NETERR));
 }
 function detach() {
@@ -497,7 +508,7 @@ function detach() {
   S.ref = S.conn = S.savedRef = null;
 }
 function goHome() {
-  detach();
+  detach(); letSleep();
   Object.assign(S, { code: null, room: null, joinCode: null, taken: {} });
   LS.set('active', null); /* last נשאר, כדי שתמיד יהיה כפתור חזרה */
   try { history.replaceState(null, '', location.pathname); } catch (e) {}
@@ -515,7 +526,7 @@ async function leaveRoom() {
   if (room.status === 'lobby' && (heir || !isHost())) {
     up['colors/' + room.players[me.uid].color] = null; up['players/' + me.uid] = null;
   } else {
-    up['players/' + me.uid + '/online'] = false; up['players/' + me.uid + '/lastSeen'] = SV;
+    up['players/' + me.uid + '/online'] = false; up['players/' + me.uid + '/lastSeen'] = 0;
   }
   const ref = roomRef();
   goHome();
@@ -629,7 +640,7 @@ function newRound(psychicId, card) {
 function nextPsychic(fresh) {
   const t = {}, lim = S.room.settings.turnsEach, prev = !fresh && S.room.round && S.room.round.psychicId;
   if (!fresh) for (const r of Object.values(S.room.results || {})) t[r.psychicId] = (t[r.psychicId] || 0) + 1;
-  let c = players().filter(p => p.online && (!lim || (t[p.id] || 0) < lim));
+  let c = players().filter(p => here(p) && (!lim || (t[p.id] || 0) < lim));
   if (c.length > 1) c = c.filter(p => p.id !== prev);
   c.sort((a, b) => (t[a.id] || 0) - (t[b.id] || 0));
   return c.length ? c[0].id : null;
@@ -653,7 +664,7 @@ const nextRound = () => run(async () => {
   catch (e) { if (S.room && S.room.status === 'playing' && S.room.round.id === from) throw e; } /* מישהו אחר לחץ רגע לפני */
 });
 const openBets = () => run(async () => {
-  const clue = clean($('#g-clue').value).slice(0, 60);
+  const clue = clean($('#g-clue').value).slice(0, 150);
   if (S.target == null || !clue) return;
   await roomRef('round').update({ state: 'betting', clue });
 });
@@ -664,6 +675,7 @@ const lockBet = () => run(async () => {
   catch (e) { toast('ההימורים כבר נסגרו'); }
 });
 const unlockBet = () => run(() => roomRef('locked/' + me.uid).remove());
+const markReady = () => run(() => roomRef('ready/' + me.uid).set(S.room.round.id));
 const reveal = () => run(() => roomRef('round/state').set('revealed'));
 
 /* הנקודה הסודית נמצאת מחוץ לחדר. רק נותן הרמז יכול לקרוא אותה לפני החשיפה */
@@ -704,10 +716,10 @@ async function writeResult(r) {
     } catch (e) { await wait(800); }
   }
 }
-/* כולם נעלו? חושפים. מי שהתנתק ממש עכשיו מקבל 15 שניות לחזור */
+/* כולם נעלו? חושפים. מי שהתנתק ממש עכשיו מקבל דקה לחזור */
 function waitingFor() {
   const r = S.room.round;
-  return players().filter(p => p.id !== r.psychicId && !isLocked(p.id) && (p.online || (p.lastSeen || 0) > now() - 15000));
+  return players().filter(p => p.id !== r.psychicId && !isLocked(p.id) && here(p));
 }
 let autoT = null;
 function autoReveal() {
@@ -723,7 +735,83 @@ function autoReveal() {
   }, isHost() ? 350 : 1000 + Math.random() * 800);
 }
 addEventListener('resize', () => { if (S.room) renderPlayers(); });
-setInterval(() => { if (S.room) { autoReveal(); renderTakeover(); } }, 3000);
+/* כולם אישרו? עוברים לבד לסיבוב הבא */
+let nextT = null;
+function autoNext() {
+  const ok = id => { const c = S.room && S.room.round; return !!c && (!id || c.id === id) && S.room.status === 'playing' && c.state === 'revealed' && !!(S.room.results || {})[c.id] && !notReady().length && players().some(p => isReady(p.id)); };
+  if (nextT || !ok()) return;
+  const id = S.room.round.id;
+  nextT = setTimeout(() => { nextT = null; if (ok(id)) nextRound(); }, isHost() ? 350 : 1500 + Math.random() * 1000);
+}
+setInterval(() => { if (S.room) { autoReveal(); autoNext(); renderTakeover(); } }, 3000);
+
+/* ---------- צלילים ---------- */
+/* נוצרים בקוד, בלי קבצים. כל צליל הוא רשימה של [מתי, תדר] */
+const SOUNDS = {
+  clue: [[0, 523.25], [.16, 783.99]],
+  bet: [[0, 659.25], [.13, 880]],
+  reveal: [[0, 523.25], [.11, 659.25], [.22, 783.99]],
+  hit: [[0, 523.25], [.11, 659.25], [.22, 783.99], [.36, 1046.5], [.46, 1318.5]],
+  end: [[0, 392], [.16, 523.25], [.32, 659.25], [.52, 783.99], [.52, 1046.5]]
+};
+function chime(ctx, name, t0) {
+  for (const [at, f] of SOUNDS[name]) for (const [mul, vol] of [[1, .085], [2, .018]]) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), t = t0 + at;
+    o.type = 'sine'; o.frequency.value = f * mul;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + .75 / mul);
+    o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + .8);
+  }
+}
+let AC = null, soundOn = LS.get('sound', true);
+/* הדפדפן מרשה צליל רק אחרי נגיעה במסך */
+function wakeSound() {
+  if (!soundOn) return;
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== 'running') AC.resume().catch(() => {}); } catch (e) {}
+}
+['pointerup', 'keydown'].forEach(n => document.addEventListener(n, wakeSound, true));
+function play(name) {
+  if (!soundOn || !AC || AC.state !== 'running' || document.visibilityState !== 'visible') return;
+  try { chime(AC, name, AC.currentTime + .02); } catch (e) {}
+}
+function setSound(on) {
+  soundOn = on; LS.set('sound', on); paintSound();
+  if (on) { wakeSound(); setTimeout(() => play('bet'), 150); }
+}
+function paintSound() { $('#m-sound').textContent = 'צלילים: ' + (soundOn ? 'פועלים' : 'כבויים'); $('#m-sound').setAttribute('aria-pressed', String(soundOn)); $('#l-sound').checked = soundOn; }
+$('#l-sound').addEventListener('change', e => setSound(e.target.checked));
+/* משווים למצב הקודם, כדי שכל צליל יישמע פעם אחת ורק כשמשהו באמת קרה */
+function soundFor(room) {
+  const r = room.round, res = r && (room.results || {})[r.id], p = S.heard;
+  const cur = S.heard = { code: S.code, status: room.status, rid: r && r.id, state: r && r.state, psy: r && r.psychicId, res: !!res };
+  if (!p || p.code !== cur.code) return;
+  if (cur.status === 'ended') { if (p.status === 'playing') play('end'); return; }
+  if (cur.status !== 'playing') return;
+  const fresh = p.rid !== cur.rid || p.status !== 'playing', mine = cur.psy === me.uid;
+  if (cur.state === 'clue') { if (fresh && mine && (p.psy !== me.uid || p.status !== 'playing')) play('clue'); }
+  else if (cur.state === 'betting') { if (!mine && (fresh || p.state !== 'betting')) play('bet'); }
+  else if (cur.res && (fresh || !p.res)) { const b = (res.bets || {})[me.uid]; play(b != null && points(b, res.target) === 3 ? 'hit' : 'reveal'); }
+}
+
+/* ---------- מסך דולק וחזרה מאפליקציה אחרת ---------- */
+let wake = null, waking = false;
+async function keepAwake() {
+  if (!S.code || wake || waking || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+  waking = true;
+  try {
+    wake = await navigator.wakeLock.request('screen');
+    wake.addEventListener('release', () => { wake = null; });
+    if (!S.code) letSleep();
+  } catch (e) {}
+  waking = false;
+}
+function letSleep() { if (wake) wake.release().catch(() => {}); wake = null; }
+document.addEventListener('pointerup', keepAwake);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || !S.code) return;
+  keepAwake(); wakeSound();
+  /* הטלפון מנתק ברקע. אם החיבור לא חזר מיד, מחדשים אותו בלי לחכות */
+  setTimeout(() => { if (S.code && !S.online && document.visibilityState === 'visible') { db.goOffline(); db.goOnline(); } }, 700);
+});
 
 /* ---------- עדכוני חדר ---------- */
 function onRoom(room) {
@@ -737,7 +825,7 @@ function onRoom(room) {
     if (r.psychicId === me.uid) loadTarget(r.id); else if (r.state !== 'clue') loadBet(r.id);
   }
   if (room.status === 'playing' && r && r.state === 'revealed' && !(room.results || {})[r.id]) writeResult(r);
-  render(); autoReveal();
+  render(); autoReveal(); autoNext(); soundFor(room);
 }
 function render() {
   const room = S.room; if (!room) return;
@@ -761,10 +849,10 @@ function renderPlayers() {
   /* מספיק ציון אחד בן 3 ספרות כדי שכולם יוקטנו, וכך הגודל אחיד */
   el.classList.toggle('n3', play && players().some(p => score(p.id) > 99));
   el.innerHTML = players().sort(byColor).map(p => {
-    const psy = play && p.id === r.psychicId, lk = play && r.state === 'betting' && !psy && isLocked(p.id);
-    const info = [p.name, p.id === me.uid && 'אני', !p.online && 'לא מחובר', psy && 'נותן הרמז', lk && 'נעל הימור', play && score(p.id) + ' נקודות'].filter(Boolean).join(', ');
-    const cls = (p.id === me.uid ? ' me' : '') + (p.online ? '' : ' off'), c = colorOf(p);
-    if (play) return `<li><button class="ball${cls}" data-p="${esc(p.id)}" data-score="${score(p.id)}" aria-label="${esc(info)}"><span style="background:${c[1]};color:${c[2]}">${score(p.id)}</span>${lk ? '<b class="tick">✓</b>' : ''}</button></li>`;
+    const psy = play && p.id === r.psychicId, rdy = play && r.state === 'revealed' && isReady(p.id), lk = play && r.state === 'betting' && !psy && isLocked(p.id);
+    const info = [p.name, p.id === me.uid && 'אני', !here(p) && 'לא מחובר', psy && 'נותן הרמז', lk && 'נעל הימור', rdy && 'אישר להמשיך', play && score(p.id) + ' נקודות'].filter(Boolean).join(', ');
+    const cls = (p.id === me.uid ? ' me' : '') + (here(p) ? '' : ' off'), c = colorOf(p);
+    if (play) return `<li><button class="ball${cls}" data-p="${esc(p.id)}" data-score="${score(p.id)}" aria-label="${esc(info)}"><span style="background:${c[1]};color:${c[2]}">${score(p.id)}</span>${lk || rdy ? '<b class="tick">✓</b>' : ''}</button></li>`;
     return `<li><button class="chip${cls}" data-p="${esc(p.id)}" aria-label="${esc(info)}">${dot(p)}<bdi class="nm">${esc(p.name)}</bdi>${p.id === S.room.hostId ? '<span class="tagp">מארח</span>' : ''}</button></li>`;
   }).join('');
   if (play) document.documentElement.style.setProperty('--pb', el.offsetHeight + 'px');
@@ -896,45 +984,55 @@ function renderGame() {
   $('#g-clue').classList.toggle('hidden', !(psy && r.state === 'clue'));
   $('#m-skip').classList.toggle('hidden', !(isHost() && r.state !== 'revealed'));
   $('#m-end').classList.toggle('hidden', !isHost());
-  renderDial(); renderSay(); renderActs();
+  renderDial(); renderSay(); renderActs(); fitClue();
 }
-/* שורות שמתחלפות בזמן ההמתנה לרמז. ככל שעובר זמן, הן פחות סבלניות:
-   בכל סיבוב שתי שורות מהקבוצה הראשונה, שתיים מהשנייה, ואז השלישית */
+/* רמז ארוך: השדה גדל עם הטקסט, והקשת מפנה לו מקום */
+function fitClue() {
+  const t = $('#g-clue'), hid = t.classList.contains('hidden');
+  if (!hid) { t.style.height = 'auto'; t.style.height = Math.min(98, t.scrollHeight + 5) + 'px'; }
+  const more = Math.max(0, $('#g-say').offsetHeight - 66) + (hid ? 0 : 40 + Math.max(0, t.offsetHeight - 50));
+  document.documentElement.style.setProperty('--more', more + 'px');
+}
+/* שורות שמתחלפות באקראי בזמן ההמתנה לרמז */
 const WAIT_LINES = [
-  ['רמז טוב לוקח זמן. רמז גרוע גם', 'הגלגלים מסתובבים', 'הרמז כבר על קצה הלשון', 'עוד רגע. או שניים. או שבעה', 'קצה חוט אותר, החיפושים נמשכים', 'יש רמז! לא, אזעקת שווא', 'שקט, גאונות בתהליך', 'הרמז בתנור, עוד לא השחים', 'נשמעו רחשי חשיבה', 'הרעיון בדרך, רק מחפש חניה', 'מחממים מנועים', 'היה רעיון, אבל הוא ברח', 'טיוטה ראשונה נזרקה לפח', 'הרמז עושה מתיחות'],
-  ['לא לוחצים. טוב, קצת לוחצים', 'הרמז תקוע בפקק באיילון', 'השקט הזה מחשיד', 'זה רמז, לא עבודת דוקטורט', 'בינתיים אפשר להכין קפה', 'הסבלנות שלכם חשובה לנו', 'גם ווייז לא יודע מתי נגיע', 'הרמז ממתין לאישור ועד הבית', 'מישהו ניסה לכבות ולהדליק?', 'לא כועסים, רק מתגעגעים לרמז', 'הרמז יצא להביא חלב ולא חזר', 'מקומכם בתור לרמז: 1', 'הרמז אמר שהוא חמש דקות ממך', 'אולי נתחיל בלי הרמז?'],
-  ['הקפה כבר התקרר', 'מישהו בדק דופק?', 'אולי נזמין פיצה?', 'גם את הפירמידות סיימו בסוף', 'בזמן הזה אפשר היה ללמוד סינית', 'הנכדים שלנו עוד יראו את הרמז', 'שולחים כלבי גישוש', 'פעם היינו צעירים, ואז חיכינו לרמז', 'הרמז כבר הגיע לגיל גיוס', 'העציץ בסלון הספיק לפרוח', 'ארכיאולוגים עוד יגלו את הרמז', 'הרכבת הקלה תהיה מוכנה קודם', 'החלב במקרר כבר פג תוקף', 'הסוללה תיגמר לפני הרמז', 'יש סדרות שנגמרו מהר יותר', 'כבר עברנו לשעון קיץ', 'הפיצה הגיעה. הרמז עוד לא', 'מתחילים לשכוח מה הייתה השאלה']
+  'רמז טוב לוקח זמן. רמז גרוע גם', 'הגלגלים מסתובבים', 'הרמז כבר על קצה הלשון', 'עוד רגע. או שניים. או שבעה', 'קצה חוט אותר, החיפושים נמשכים',
+  'יש רמז! לא, אזעקת שווא', 'שקט, גאונות בתהליך', 'הרמז בתנור, עוד לא השחים', 'נשמעו רחשי חשיבה', 'הרעיון בדרך, רק מחפש חניה',
+  'מחממים מנועים', 'היה רעיון, אבל הוא ברח', 'טיוטה ראשונה נזרקה לפח', 'הרמז עושה מתיחות', 'לא לוחצים. טוב, קצת לוחצים',
+  'הרמז תקוע בפקק באיילון', 'השקט הזה מחשיד', 'זה רמז, לא עבודת דוקטורט', 'בינתיים אפשר להכין קפה', 'הסבלנות שלכם חשובה לנו',
+  'גם ווייז לא יודע מתי נגיע', 'הרמז ממתין לאישור ועד הבית', 'מישהו ניסה לכבות ולהדליק?', 'לא כועסים, רק מתגעגעים לרמז', 'הרמז יצא להביא חלב ולא חזר',
+  'מקומכם בתור לרמז: 1', 'הרמז אמר שהוא חמש דקות ממך', 'אולי נתחיל בלי הרמז?', 'הקפה כבר התקרר', 'מישהו בדק דופק?',
+  'אולי נזמין פיצה?', 'גם את הפירמידות סיימו בסוף', 'בזמן הזה אפשר היה ללמוד סינית', 'הנכדים שלנו עוד יראו את הרמז', 'שולחים כלבי גישוש',
+  'פעם היינו צעירים, ואז חיכינו לרמז', 'הרמז כבר הגיע לגיל גיוס', 'העציץ בסלון הספיק לפרוח', 'ארכיאולוגים עוד יגלו את הרמז', 'הרכבת הקלה תהיה מוכנה קודם',
+  'החלב במקרר כבר פג תוקף', 'הסוללה תיגמר לפני הרמז', 'יש סדרות שנגמרו מהר יותר', 'כבר עברנו לשעון קיץ', 'הפיצה הגיעה. הרמז עוד לא',
+  'מתחילים לשכוח מה הייתה השאלה'
 ];
 const WAIT_MS = 25000;
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-/* קודם שורות שעוד לא הופיעו במכשיר הזה. כשקבוצה נגמרת, מתחילים אותה מחדש */
-function freshLines(g, n) {
-  const seen = LS.get('lines', []), left = g.filter(x => !seen.includes(x));
-  if (left.length < 2) LS.set('lines', seen.filter(x => !g.includes(x)));
-  return shuffle(left).concat(shuffle(g.filter(x => seen.includes(x)))).slice(0, n);
-}
+/* הכול מעורבב. קודם שורות שעוד לא הופיעו במכשיר הזה, ואחריהן השאר */
 function waitLine(rid) {
   const id = S.code + rid;
-  if (!S.wait || S.wait.id !== id) S.wait = { id, at: Date.now(), list: WAIT_LINES.flatMap((g, i) => freshLines(g, i < 2 ? 2 : g.length)) };
-  const n = Math.floor((Date.now() - S.wait.at) / WAIT_MS), L = S.wait.list, last = WAIT_LINES[2].length;
-  /* כשהרשימה נגמרת, חוזרים רק על השורות האחרונות */
-  const line = L[n < L.length ? n : L.length - last + (n - L.length) % last];
-  if (S.wait.shown !== line) { S.wait.shown = line; const seen = LS.get('lines', []); if (!seen.includes(line)) LS.set('lines', seen.concat(line)); }
+  if (!S.wait || S.wait.id !== id) {
+    let seen = LS.get('lines', []).filter(x => WAIT_LINES.includes(x));
+    if (seen.length > WAIT_LINES.length - 5) { seen = seen.slice(-10); LS.set('lines', seen); }
+    S.wait = { id, at: Date.now(), list: shuffle(WAIT_LINES.filter(x => !seen.includes(x))).concat(shuffle(seen)) };
+  }
+  const L = S.wait.list, line = L[Math.floor((Date.now() - S.wait.at) / WAIT_MS) % L.length];
+  if (S.wait.shown !== line) { S.wait.shown = line; LS.set('lines', LS.get('lines', []).filter(x => x !== line).concat(line)); }
   return line;
 }
 setInterval(() => { const r = S.room && S.room.round; if (r && S.room.status === 'playing' && r.state === 'clue' && !isPsy()) renderSay(); }, 500);
 function renderSay() {
-  const r = S.room.round, psy = isPsy(), clue = r.clue ? `<div class="clue"><bdi>${esc(r.clue)}</bdi></div>` : '';
+  const r = S.room.round, psy = isPsy(), clue = r.clue ? `<div class="clue${r.clue.length > 75 ? ' xl' : r.clue.length > 38 ? ' l' : ''}"><bdi>${esc(r.clue)}</bdi></div>` : '';
   const res = (S.room.results || {})[r.id];
   let hint = '';
   if (r.state === 'clue') {
     const p = S.room.players[r.psychicId], who = `<bdi>${esc(pname(r.psychicId))}</bdi>`;
     const big = psy ? (S.target == null ? 'מגרילים נקודה' : 'זה הזמן לתת רמז') : 'מחכים לרמז של ' + who;
-    put($('#g-say'), `<div class="big">${big}</div>` + (psy ? '<div class="hint">שווה להשקיע ברמז טוב כדי לקבל נקודות</div>' : p && p.online ? `<div class="hint joke" aria-hidden="true">${esc(waitLine(r.id))}</div>` : '<div class="hint">אין חיבור כרגע. המארח יכול לדלג מהתפריט</div>'));
+    put($('#g-say'), `<div class="big">${big}</div>` + (psy ? '<div class="hint">שווה להשקיע ברמז טוב כדי לקבל נקודות</div>' : here(p) ? `<div class="hint joke" aria-hidden="true">${esc(waitLine(r.id))}</div>` : '<div class="hint">אין חיבור כרגע. המארח יכול לדלג מהתפריט</div>'));
     return;
   }
   if (r.state === 'betting') {
-    const all = players().filter(p => p.id !== r.psychicId && (p.online || isLocked(p.id))), n = all.filter(p => isLocked(p.id)).length;
+    const all = players().filter(p => p.id !== r.psychicId && (here(p) || isLocked(p.id))), n = all.filter(p => isLocked(p.id)).length;
     hint = psy || isLocked(me.uid) ? `נעלו ${n} מתוך ${all.length}` : S.pick == null ? 'הזיזו את המחט למקום המתאים' : 'אפשר עוד לשנות';
   } else if (!res) hint = 'חושפים';
   else if (psy) { const k = cluePoints(res); hint = k === 0 ? 'הפעם הרמז לא עזר' : (k === 1 ? 'נקודה אחת' : k + ' נקודות') + ' בזכות הרמז שלך'; }
@@ -949,20 +1047,26 @@ function renderActs() {
     if (!psy) b.push(locked ? `<button class="btn" data-g="unlock" ${dis}>שינוי ההימור</button>` : `<button class="btn primary" data-g="lock" ${S.pick == null ? 'disabled' : dis}>${S.pick == null ? 'הזיזו את המחט' : 'נעילה'}</button>`);
     if (psy || (h && locked)) b.push(`<button class="btn" data-g="reveal" ${dis}>לחשוף עכשיו</button>`);
   } else if ((S.room.results || {})[r.id]) {
-    /* כל אחד יכול להמשיך. שתי שניות נעול, כדי שלחיצה בטעות לא תעלים את התוצאה */
-    if (S.revId !== r.id) { S.revId = r.id; S.revAt = Date.now(); setTimeout(() => { if (S.room && S.room.status === 'playing') renderActs(); }, 2050); }
-    b.push(`<button class="btn primary" data-g="next" ${Date.now() - S.revAt < 2000 ? 'disabled' : dis}>${nextPsychic(false) ? 'לסיבוב הבא' : 'לתוצאות'}</button>`);
+    /* ממשיכים רק אחרי שכולם אישרו שראו. שנייה אחת נעול, כדי שלחיצה בטעות לא תיחשב אישור */
+    if (S.revId !== r.id) { S.revId = r.id; S.revAt = Date.now(); setTimeout(() => { if (S.room && S.room.status === 'playing') renderActs(); }, 1050); }
+    const left = notReady();
+    if (!isReady(me.uid)) b.push(`<button class="btn primary" data-g="ready" ${Date.now() - S.revAt < 1000 ? 'disabled' : dis}>ראיתי, אפשר להמשיך</button>`);
+    else {
+      b.push(`<button class="btn" disabled><span>${!left.length ? 'ממשיכים' : left.length <= 2 ? 'מחכים ל' + left.map(p => `<bdi>${esc(p.name)}</bdi>`).join(' ול') : `מחכים לעוד ${left.length} שחקנים`}</span></button>`);
+      if (h && left.length) b.push(`<button class="btn fit" data-g="next" ${dis}>להמשיך בלעדיהם</button>`);
+    }
   }
   put($('#g-acts'), b.join(''));
 }
 $('#g-acts').addEventListener('click', e => {
   const b = e.target.closest('[data-g]'); if (!b || !S.room) return;
-  const f = { open: openBets, lock: lockBet, unlock: unlockBet, next: nextRound }[b.dataset.g];
+  const f = { open: openBets, lock: lockBet, unlock: unlockBet, ready: markReady }[b.dataset.g];
   if (f) return f();
+  if (b.dataset.g === 'next') return ask('לא כולם אישרו שראו. להמשיך בכל זאת?', 'להמשיך', nextRound, 'לחכות');
   if (waitingFor().length) ask('לא כולם נעלו. לחשוף בכל זאת?', 'לחשוף', reveal); else reveal();
 });
-$('#g-clue').addEventListener('input', () => { if (S.room && S.room.round) renderActs(); });
-$('#g-clue').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+$('#g-clue').addEventListener('input', () => { fitClue(); if (S.room && S.room.round) renderActs(); });
+$('#g-clue').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
 $('#g-swap').addEventListener('click', () => openCard('swap'));
 $('#g-menu').addEventListener('click', () => $('#d-menu').showModal());
 
@@ -990,6 +1094,7 @@ document.addEventListener('click', e => {
   if (act === 'addcard') openCard('add');
   if (act === 'color') openColor();
   if (act === 'leave') ask('לצאת מהחדר?', 'יציאה', leaveRoom);
+  if (act === 'sound') setSound(!soundOn);
   if (act === 'skip') nextRound();
   if (act === 'end') ask('לסיים את המשחק עכשיו?', 'סיום', () => run(() => roomRef('status').set('ended')));
 });
@@ -1011,7 +1116,7 @@ document.addEventListener('keydown', () => document.body.classList.add('kb'), tr
 document.addEventListener('pointerdown', () => document.body.classList.remove('kb'), true);
 
 /* ---------- פתיחה ---------- */
-homeMode();
+homeMode(); paintSound();
 (async () => {
   const fromUrl = (new URLSearchParams(location.search).get('room') || '').replace(/\D/g, ''), active = LS.get('active', null);
   /* נפתח בלי קישור (למשל מהאייקון במסך הבית) באמצע משחק: חוזרים ישר לחדר */
