@@ -287,7 +287,7 @@ dialog::backdrop{background:rgba(6,20,24,.62)}
 <script>
 (() => {
 'use strict';
-const APP_VERSION = '2026-12-26j';
+const APP_VERSION = '2026-12-26k';
 /* ההגדרות האלה ציבוריות מטבען. מי יכול לקרוא ולכתוב נקבע ב-database.rules.json */
 firebase.initializeApp({
   apiKey: "AIzaSyB44RznBFMQumbZ9Nn7Vagv62ZJ5nskry8",
@@ -1045,7 +1045,7 @@ function renderActs() {
   if (r.state === 'clue') { if (psy) b.push(`<button class="btn primary" data-g="open" ${S.target == null || !clean($('#g-clue').value) ? 'disabled' : dis}>${clean($('#g-clue').value) ? 'פתיחת הימורים' : 'כתבו רמז'}</button>`); }
   else if (r.state === 'betting') {
     if (!psy) b.push(locked ? `<button class="btn" data-g="unlock" ${dis}>שינוי ההימור</button>` : `<button class="btn primary" data-g="lock" ${S.pick == null ? 'disabled' : dis}>${S.pick == null ? 'הזיזו את המחט' : 'נעילה'}</button>`);
-    if (psy || (h && locked)) b.push(`<button class="btn" data-g="reveal" ${dis}>לחשוף עכשיו</button>`);
+    if (psy || (h && locked)) b.push(`<button class="btn" data-g="reveal" ${dis}>לחשוף עכשיו לפני שכולם ענו</button>`);
   } else if ((S.room.results || {})[r.id]) {
     /* ממשיכים רק אחרי שכולם אישרו שראו. שנייה אחת נעול, כדי שלחיצה בטעות לא תיחשב אישור */
     if (S.revId !== r.id) { S.revId = r.id; S.revAt = Date.now(); setTimeout(() => { if (S.room && S.room.status === 'playing') renderActs(); }, 1050); }
