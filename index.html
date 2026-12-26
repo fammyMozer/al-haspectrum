@@ -73,22 +73,22 @@ details li{margin-bottom:6px}
 /* רשימת השחקנים: למעלה בלובי, למטה במשחק */
 #players{display:none;gap:6px;list-style:none;margin:0;padding:8px 14px}
 #players.top{display:flex;flex-wrap:wrap;max-width:520px;margin:0 auto;max-height:102px;overflow-y:auto;padding-bottom:2px}
-#players.bottom{display:flex;position:fixed;inset-inline:0;bottom:0;z-index:20;background:var(--panel);border-top:2.5px solid var(--ink);padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));overflow-x:auto;scrollbar-width:none;height:calc(56px + env(safe-area-inset-bottom,0px))}
+#players.bottom{display:flex;position:fixed;inset-inline:0;bottom:0;z-index:20;background:var(--panel);border-top:2.5px solid var(--ink);padding:5px 10px calc(5px + env(safe-area-inset-bottom,0px));min-height:calc(56px + env(safe-area-inset-bottom,0px))}
 #players.bottom::-webkit-scrollbar{display:none}
-#players.bottom li:first-child{margin-inline-start:auto}#players.bottom li:last-child{margin-inline-end:auto}
-#players li{flex:none;display:flex}
+#players.top li{flex:none;display:flex}
 .chip{display:flex;align-items:center;gap:6px;height:42px;border:2px solid transparent;border-radius:999px;background:var(--panel);color:var(--ink);padding:0 10px 0 4px;padding-inline:4px 10px;font:600 15px var(--body);cursor:pointer;white-space:nowrap}
-#players.bottom .chip{background:var(--bg);gap:5px;padding-inline:3px 8px}
-#players.bottom .nm{max-width:58px}
-#players.bottom{gap:5px}
+#players.bottom{gap:4px 6px;flex-wrap:wrap;justify-content:center;padding-inline:10px}
+#players.bottom li{flex:0 0 40px}
+.ball{position:relative;width:100%;height:44px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.ball>span{width:min(40px,100%);aspect-ratio:1;border-radius:50%;border:2.5px solid var(--ink);display:grid;place-items:center;font:700 19px/1 var(--body)}
+.ball.me>span{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--ink)}
+#players.n3 .ball>span{font-size:15px}
+.ball.off{opacity:.4}
+.ball .tick{position:absolute;top:-4px;left:-4px;width:19px;height:19px;border-radius:50%;background:var(--ink);color:var(--panel);border:2px solid var(--panel);display:grid;place-items:center;font:700 10px/1 var(--body)}
 .chip.me{border-color:var(--ink)}
 .chip.off{opacity:.45}
 .chip .nm{max-width:86px;overflow:hidden;text-overflow:ellipsis}
-.chip .sc{font-family:var(--display);font-weight:400;font-size:18px}
-.chip .plus{font-size:14px;font-weight:700;background:var(--lead);color:var(--on-lead);border-radius:999px;padding:0 7px;direction:ltr}
 .dot{width:30px;height:30px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font:700 15px/1 var(--body);flex:none;position:relative}
-.dot .tick{position:absolute;bottom:-5px;left:-5px;width:17px;height:17px;border-radius:50%;background:var(--ink);color:var(--panel);display:grid;place-items:center;font-size:11px}
-.dot .psyb{position:absolute;top:-6px;left:-6px;width:17px;height:17px;border-radius:50%;background:var(--lead);color:var(--on-lead);display:grid;place-items:center;font-size:12px}
 .tagp{font-size:12px;font-weight:600;color:var(--muted)}
 
 /* לובי */
@@ -100,7 +100,7 @@ details li{margin-bottom:6px}
 .seg button:disabled{cursor:default}
 
 /* משחק */
-#s-game.on{display:flex;flex-direction:column;gap:8px;min-height:calc(100dvh - 72px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding-bottom:56px}
+#s-game.on{display:flex;flex-direction:column;gap:8px;min-height:calc(100dvh - 8px - env(safe-area-inset-top,0px));padding-bottom:calc(var(--pb,56px) + 16px)}
 body.ingame .wrap{padding-bottom:0;padding-top:8px}
 .gtop{display:flex;align-items:center;gap:10px}
 .gtop .inf{flex:1;min-width:0;line-height:1.2}
@@ -111,31 +111,25 @@ body.ingame .wrap{padding-bottom:0;padding-top:8px}
 .end i{font-style:normal;font-family:var(--body);font-weight:700;font-size:14px;color:var(--muted);flex:none}
 .end span{flex:1;text-align:center}
 .end.b{flex-direction:row-reverse}
-.dialbox{width:100%;max-width:min(480px,calc((100dvh - 330px)*1.72));min-width:270px;margin:auto}
+.dialbox{width:100%;max-width:min(480px,calc((100dvh - 290px - var(--pb,56px))*1.72));min-width:270px;margin:auto}
 #dial{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none;overflow:visible}
 #dial{outline:none}
 body.kb #dial:focus-visible{outline:3px solid var(--lead);border-radius:20px}
-#dial .w{fill:var(--wedge);stroke:var(--ink);stroke-width:1.5;transition:fill .5s .15s}
+#dial .w{fill:var(--wedge);stroke:var(--ink);stroke-width:1.5;transition:fill .15s}
 #dial .w.alt{fill:var(--wedge2)}
-#dial .w.t3{fill:var(--lead)}#dial .w.t1{fill:var(--near)}
+#dial .rg{fill:var(--panel);stroke:var(--ink);stroke-width:1.5;transition:fill .4s}
+#dial .rg.t3{fill:var(--lead)}#dial .rg.t1{fill:var(--near)}
 #dial .num{font:600 17px var(--body);fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}
 #dial .num.on3{fill:var(--on-lead)}
-#dial .pt{font:400 22px var(--display);fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}
-#dial .pt.p3{fill:var(--on-lead)}
 #dial .rim{fill:none;stroke:var(--ink);stroke-width:4}
 #dial .hub{fill:var(--panel);stroke:var(--ink);stroke-width:3}
 #dial .hubn{font:400 40px var(--display);fill:var(--ink);text-anchor:middle}
 #dial .shut{fill:var(--lead);stroke:var(--ink);stroke-width:2;transform-origin:200px 206px;transition:transform .7s cubic-bezier(.5,0,.2,1)}
 #dial .shut.open{transform:rotate(-180deg)}
-#dial .needle line{stroke:var(--ink);stroke-width:9;stroke-linecap:round}
-#dial .needle line.c{stroke-width:5}
 #dial .needle{transform-origin:200px 206px;transition:transform .12s}
+#dial .grow{transform-origin:200px 206px;animation:grow .5s cubic-bezier(.3,1.2,.5,1) backwards}
+@keyframes grow{from{transform:scale(0)}to{transform:none}}
 #dial.play{cursor:pointer}
-#dial .mk circle{stroke:#12262B;stroke-width:2}
-#dial .mk text{font-weight:700;font-family:var(--body);text-anchor:middle;dominant-baseline:central}
-#dial .mk{animation:drop .45s cubic-bezier(.3,1.5,.6,1) backwards}
-@keyframes drop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
-#dial .mk{transform-box:fill-box;transform-origin:center}
 .say{text-align:center;min-height:54px;display:flex;flex-direction:column;justify-content:center}
 .say .clue{font-family:var(--display);font-size:24px;line-height:1.15;overflow-wrap:anywhere}
 .say .hint{font-weight:500;color:var(--muted)}
@@ -198,7 +192,7 @@ dialog::backdrop{background:rgba(6,20,24,.62)}
     <ol>
       <li>בכל סיבוב יש כרטיס עם שני קצוות, ומספר סודי בין 0 ל-10&rlm;.</li>
       <li>רק נותן הרמז רואה את המספר, והרמז שלו צריך להתאים למקום הזה על הסקאלה.</li>
-      <li>כל השאר מהמרים בסתר איפה המספר נמצא.</li>
+      <li>כל השאר מהמרים בסתר לאיזה מספר נותן הרמז מתכוון.</li>
       <li>פגיעה מדויקת: 3 נקודות. טעות של דרגה אחת: נקודה אחת.</li>
     </ol>
   </details>
@@ -278,7 +272,7 @@ dialog::backdrop{background:rgba(6,20,24,.62)}
 <script>
 (() => {
 'use strict';
-const APP_VERSION = '2026-12-26b';
+const APP_VERSION = '2026-12-26c';
 /* ההגדרות האלה ציבוריות מטבען. מי יכול לקרוא ולכתוב נקבע ב-database.rules.json */
 firebase.initializeApp({
   apiKey: "AIzaSyB44RznBFMQumbZ9Nn7Vagv62ZJ5nskry8",
@@ -302,12 +296,22 @@ const LS = {
 };
 const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
 const wait = ms => new Promise(r => setTimeout(r, ms));
+/* מסודר לפי הגוונים. כל הצבעים כהים מספיק לטקסט לבן, ובהירים מספיק לקו דק על רקע כהה */
 const COLORS = {
-  c0: ['אדום', '#E5383B', '#fff'], c1: ['כתום', '#FF8A00', '#12262B'], c2: ['צהוב', '#FFD60A', '#12262B'],
-  c3: ['ליים', '#A7E22E', '#12262B'], c4: ['ירוק', '#138A3E', '#fff'], c5: ['טורקיז', '#19CDBB', '#12262B'],
-  c6: ['תכלת', '#7CC8FF', '#12262B'], c7: ['כחול', '#1F55E0', '#fff'], c8: ['סגול', '#7B2FD6', '#fff'],
-  c9: ['ורוד', '#FF6FB5', '#12262B'], c10: ['חום', '#8A5230', '#fff'], c11: ['אפור', '#9BA3A8', '#12262B']
+  c0: ['אדום', '#D94A4A', '#fff'],
+  c1: ['כתום', '#DE6C1F', '#fff'],
+  c2: ['חרדל', '#B98A0E', '#fff'],
+  c3: ['זית', '#7B9A22', '#fff'],
+  c4: ['ירוק', '#1D751A', '#fff'],
+  c5: ['טורקיז', '#17A193', '#fff'],
+  c6: ['תכלת', '#3A93D6', '#fff'],
+  c7: ['כחול', '#3D5BD9', '#fff'],
+  c8: ['סגול', '#8250D2', '#fff'],
+  c9: ['ורוד', '#DB5299', '#fff'],
+  c10: ['חום', '#8A5A40', '#fff'],
+  c11: ['אפור', '#6C7A86', '#fff']
 };
+const byColor = (a, b) => parseInt((a.color || 'c99').slice(1), 10) - parseInt((b.color || 'c99').slice(1), 10);
 const colorOf = p => COLORS[p && p.color] || COLORS.c11;
 const letter = n => Array.from(clean(n))[0] || '?';
 const dot = (p, inner) => { const c = colorOf(p); return `<span class="dot" style="background:${c[1]};color:${c[2]}">${esc(letter(p.name))}${inner || ''}</span>`; };
@@ -694,6 +698,7 @@ function autoReveal() {
     if (c && c.id === id && c.state === 'betting' && !waitingFor().length) roomRef('round/state').set('revealed').catch(() => {});
   }, isHost() ? 350 : 1000 + Math.random() * 800);
 }
+addEventListener('resize', () => { if (S.room) renderPlayers(); });
 setInterval(() => { if (S.room) { autoReveal(); renderTakeover(); } }, 3000);
 
 /* ---------- עדכוני חדר ---------- */
@@ -729,19 +734,23 @@ $('#btn-takeover').addEventListener('click', () => run(() => roomRef('hostId').s
 function renderPlayers() {
   const el = $('#players'), st = S.room.status, r = S.room.round, play = st === 'playing';
   el.className = play ? 'bottom' : st === 'lobby' ? 'top' : '';
-  const res = play && r.state === 'revealed' && (S.room.results || {})[r.id];
-  el.innerHTML = players().map(p => {
+  /* מספיק ציון אחד בן 3 ספרות כדי שכולם יוקטנו, וכך הגודל אחיד */
+  el.classList.toggle('n3', play && players().some(p => score(p.id) > 99));
+  el.innerHTML = players().sort(byColor).map(p => {
     const psy = play && p.id === r.psychicId, lk = play && r.state === 'betting' && !psy && isLocked(p.id);
-    const got = res && res.bets && res.bets[p.id] != null ? points(res.bets[p.id], res.target) : 0;
     const info = [p.name, p.id === me.uid && 'אני', !p.online && 'לא מחובר', psy && 'נותן הרמז', lk && 'נעל הימור', play && score(p.id) + ' נקודות'].filter(Boolean).join(', ');
-    return `<li><button class="chip${p.id === me.uid ? ' me' : ''}${p.online ? '' : ' off'}" data-p="${esc(p.id)}" aria-label="${esc(info)}">${dot(p, lk ? '<span class="tick">✓</span>' : psy ? '<span class="psyb">?</span>' : '')}<bdi class="nm">${esc(p.name)}</bdi>${!play && p.id === S.room.hostId ? '<span class="tagp">מארח</span>' : ''}${play ? `<span class="sc">${score(p.id)}</span>` : ''}${got ? `<span class="plus">+${got}</span>` : ''}</button></li>`;
+    const cls = (p.id === me.uid ? ' me' : '') + (p.online ? '' : ' off'), c = colorOf(p);
+    if (play) return `<li><button class="ball${cls}" data-p="${esc(p.id)}" data-score="${score(p.id)}" aria-label="${esc(info)}"><span style="background:${c[1]};color:${c[2]}">${psy ? '?' : score(p.id)}</span>${lk ? '<b class="tick">✓</b>' : ''}</button></li>`;
+    return `<li><button class="chip${cls}" data-p="${esc(p.id)}" aria-label="${esc(info)}">${dot(p)}<bdi class="nm">${esc(p.name)}</bdi>${p.id === S.room.hostId ? '<span class="tagp">מארח</span>' : ''}</button></li>`;
   }).join('');
+  if (play) document.documentElement.style.setProperty('--pb', el.offsetHeight + 'px');
 }
 $('#players').addEventListener('click', e => {
   const b = e.target.closest('[data-p]'); if (!b || !S.room) return;
   const id = b.dataset.p, p = S.room.players[id];
   if (id === me.uid) return openColor();
-  if (isHost() && p) ask('להוציא את ' + p.name + ' מהחדר?', 'להוציא', () =>
+  if (p && !isHost()) return toast(p.name);
+  if (p) ask('להוציא את ' + p.name + ' מהחדר?', 'להוציא', () =>
     roomRef().update({ ['players/' + id]: null, ['colors/' + p.color]: null }).catch(() => toast(NETERR)));
 });
 function openColor() { $$('dialog[open]').forEach(d => d.close()); paintPalette($('#d-palette'), S.room.players[me.uid].color, S.room.colors || {}); $('#d-color').showModal(); }
@@ -756,27 +765,28 @@ function renderLobby() {
 $('#turns').addEventListener('click', e => { const b = e.target.closest('[data-turns]'); if (b && isHost()) roomRef('settings/turnsEach').set(+b.dataset.turns).catch(() => toast(NETERR)); });
 
 /* ---------- הסקאלה ---------- */
-const CX = 200, CY = 206, RO = 192, RI = 54, STEP = Math.PI / 11;
+const CX = 200, CY = 206, RO = 192, RB = 160, RI = 54, STEP = Math.PI / 11;
 const pt = (r, a) => [CX + r * Math.cos(a), CY - r * Math.sin(a)];
 const mid = v => (v + .5) * STEP; /* הזווית נמדדת מצד ימין, כי 0 בימין */
-function wedge(v) {
+function wedge(v, RO, RI) {
   const f = n => n.toFixed(2), [x1, y1] = pt(RO, v * STEP), [x2, y2] = pt(RO, (v + 1) * STEP), [x3, y3] = pt(RI, (v + 1) * STEP), [x4, y4] = pt(RI, v * STEP);
   return `M${f(x1)} ${f(y1)}A${RO} ${RO} 0 0 0 ${f(x2)} ${f(y2)}L${f(x3)} ${f(y3)}A${RI} ${RI} 0 0 1 ${f(x4)} ${f(y4)}Z`;
 }
 const half = r => `M${CX + r} ${CY}A${r} ${r} 0 0 0 ${CX - r} ${CY}Z`;
 (() => {
   let h = `<defs><clipPath id="up"><rect x="0" y="0" width="400" height="${CY}"/></clipPath></defs>`;
-  for (let v = 0; v < 11; v++) h += `<path class="w${v % 2 ? ' alt' : ''}" data-v="${v}" d="${wedge(v)}"/>`;
-  h += '<g id="dl-pts"></g>';
-  for (let v = 0; v < 11; v++) { const [x, y] = pt(RO - 17, mid(v)); h += `<text class="num" data-n="${v}" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${v}</text>`; }
-  h += `<g id="dl-mk"></g><g class="needle hidden" id="dl-needle"><line x1="${CX + 40}" y1="${CY}" x2="${CX + 150}" y2="${CY}"/><line class="c" id="dl-nc" x1="${CX + 40}" y1="${CY}" x2="${CX + 150}" y2="${CY}"/></g>
+  for (let v = 0; v < 11; v++) h += `<path class="w${v % 2 ? ' alt' : ''}" data-v="${v}" d="${wedge(v, RB, RI)}"/>`;
+  h += `<g clip-path="url(#up)"><g id="dl-mk"></g><g class="needle ln hidden" id="dl-needle"></g></g>`;
+  /* הקשת החיצונית: המספרים, ובחשיפה גם התשובה */
+  for (let v = 0; v < 11; v++) { const [x, y] = pt((RO + RB) / 2, mid(v)); h += `<path class="rg" data-v="${v}" d="${wedge(v, RO, RB)}"/><text class="num" data-n="${v}" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${v}</text>`; }
+  h += `
     <g clip-path="url(#up)"><path class="shut open" id="dl-shut" d="${half(RO)}"/></g>
     <path class="rim" d="${half(RO)}"/><path class="hub" d="${half(RI)}"/><text class="hubn" id="dl-hub" x="${CX}" y="${CY - 10}"></text>`;
   $('#dial').innerHTML = h;
   /* אותו ציור בקטן למסך הכניסה */
   const cols = ['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c11'];
   let a = '<g transform="translate(3 5) scale(.66)">';
-  for (let v = 0; v < 11; v++) a += `<path d="${wedge(v)}" fill="${COLORS[cols[v]][1]}" stroke="var(--ink)" stroke-width="4"/>`;
+  for (let v = 0; v < 11; v++) a += `<path d="${wedge(v, RO, RI)}" fill="${COLORS[cols[v]][1]}" stroke="var(--ink)" stroke-width="4"/>`;
   const [nx, ny] = pt(150, mid(7));
   $('#hero-art').innerHTML = a + `<line x1="${CX}" y1="${CY}" x2="${nx}" y2="${ny}" stroke="var(--ink)" stroke-width="13" stroke-linecap="round"/><path d="${half(40)}" fill="var(--panel)" stroke="var(--ink)" stroke-width="5"/></g>`;
 })();
@@ -804,18 +814,21 @@ function pickAt(e) {
     else if (e.key === 'Enter' && canPick() && S.pick != null) lockBet();
   });
 }
+/* קווים מהמרכז עד הקשת. כמה שחקנים על אותו מספר: קווים מקבילים, ממורכזים בפלח */
+function stripes(cols) {
+  const n = cols.length, step = Math.min(5.5, 27 / n), w = Math.min(4, step * .8);
+  return cols.map((c, i) => `<rect x="${CX + 48}" y="${(CY + (i - (n - 1) / 2) * step - w / 2).toFixed(2)}" width="${RB - 48}" height="${w.toFixed(2)}" fill="${c}"/>`).join('');
+}
 let mkKey = '';
 function renderDial() {
   const r = S.room.round, psy = isPsy(), res = r.state === 'revealed' ? (S.room.results || {})[r.id] : null;
   const target = res ? res.target : psy ? S.target : null;
-  $$('#dial .w').forEach(w => { const d = target == null ? 9 : Math.abs(+w.dataset.v - target); w.classList.toggle('t3', d === 0); w.classList.toggle('t1', d === 1); });
+  $$('#dial .rg').forEach(w => { const d = target == null ? 9 : Math.abs(+w.dataset.v - target); w.classList.toggle('t3', d === 0); w.classList.toggle('t1', d === 1); });
   $$('#dial .num').forEach(n => n.classList.toggle('on3', target != null && +n.dataset.n === target));
   $('#dl-shut').classList.toggle('open', !(r.state === 'clue' && !psy));
-  /* בלי סמנים (אצל נותן הרמז) כותבים על הפלחים כמה הם שווים */
-  $('#dl-pts').innerHTML = target != null && !res ? [-1, 0, 1].map(d => target + d).filter(v => v >= 0 && v <= 10).map(v => { const [x, y] = pt(112, mid(v)); return `<text class="pt${v === target ? ' p3' : ''}" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${v === target ? 3 : 1}</text>`; }).join('') : '';
   const showN = !psy && S.pick != null && r.state === 'betting', nd = $('#dl-needle');
   nd.classList.toggle('hidden', !showN);
-  if (showN) { nd.style.transform = `rotate(${-mid(S.pick) * 180 / Math.PI}deg)`; $('#dl-nc').style.stroke = colorOf(S.room.players[me.uid])[1]; }
+  if (showN) { nd.style.transform = `rotate(${-mid(S.pick) * 180 / Math.PI}deg)`; put(nd, stripes([colorOf(S.room.players[me.uid])[1]])); }
   $('#dl-hub').textContent = target != null ? target : showN ? S.pick : r.state === 'clue' && !psy ? '' : '?';
   const d = $('#dial'), can = canPick();
   d.classList.toggle('play', can);
@@ -823,21 +836,17 @@ function renderDial() {
   d.setAttribute('aria-disabled', String(!can));
   d.setAttribute('aria-valuenow', S.pick == null ? 5 : S.pick);
   d.setAttribute('aria-valuetext', S.pick == null ? 'עוד לא נבחר' : S.pick + ' מתוך 10');
+  /* הפלח שבחרתי נצבע בגוון עדין של הצבע שלי, גם אחרי החשיפה */
+  const mine = res ? (res.bets || {})[me.uid] : showN ? S.pick : null;
+  $$('#dial .w').forEach(w => { w.style.fill = mine != null && +w.dataset.v === mine ? `color-mix(in srgb, ${colorOf(S.room.players[me.uid])[1]} 30%, var(--wedge))` : ''; });
   /* סמני השחקנים */
   const key = res ? r.id + JSON.stringify([res.bets, players().map(p => p.color + p.name)]) : '';
   if (key === mkKey) return;
   mkKey = key;
   const by = {};
-  if (res) players().forEach(p => { const b = (res.bets || {})[p.id]; if (b != null) (by[b] = by[b] || []).push(p); });
+  if (res) players().sort(byColor).forEach(p => { const b = (res.bets || {})[p.id]; if (b != null) (by[b] = by[b] || []).push(p); });
   let h = '', i = 0;
-  for (const v of Object.keys(by)) {
-    const g = by[v], two = g.length > 4, rad = two ? 9 : 12.5;
-    g.forEach((p, k) => {
-      const R = two ? 148 - Math.floor(k / 2) * 17 : 146 - k * 25, off = two ? (k % 2 ? -1 : 1) * Math.min(9.5, R * .115) / R : 0;
-      const [x, y] = pt(R, mid(+v) + off), c = colorOf(p);
-      h += `<g class="mk" style="animation-delay:${.35 + .09 * i++}s"><title>${esc(p.name)}</title><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rad}" fill="${c[1]}"/><text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${two ? 11 : 15}" fill="${c[2]}">${esc(letter(p.name))}</text></g>`;
-    });
-  }
+  for (const v of Object.keys(by)) h += `<g class="ln" data-v="${v}" transform="rotate(${(-mid(+v) * 180 / Math.PI).toFixed(2)} ${CX} ${CY})"><title>${esc(by[v].map(p => p.name).join(', '))}</title><g class="grow" style="animation-delay:${(.25 + .12 * i++).toFixed(2)}s">${stripes(by[v].map(p => colorOf(p)[1]))}</g></g>`;
   $('#dl-mk').innerHTML = h;
 }
 
