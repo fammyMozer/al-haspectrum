@@ -86,7 +86,7 @@
             }
           },
           "clue": {
-            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 150"
           },
           "state": {
             ".write": "auth != null && root.child('rooms/'+$code+'/players/'+auth.uid).exists() && data.val() === 'betting' && newData.val() === 'revealed'",
@@ -100,6 +100,12 @@
           "$uid": {
             ".write": "auth != null && auth.uid === $uid && root.child('rooms/'+$code+'/players/'+auth.uid).exists() && root.child('rooms/'+$code+'/round/state').val() === 'betting' && !(root.child('rooms/'+$code+'/round/psychicId').val() === auth.uid)",
             ".validate": "newData.val() === root.child('rooms/'+$code+'/round/id').val() && newData.parent().parent().parent().parent().child('bets/'+$code+'/'+newData.val()+'/'+$uid).exists()"
+          }
+        },
+        "ready": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms/'+$code+'/players/'+auth.uid).exists() && root.child('rooms/'+$code+'/round/state').val() === 'revealed'",
+            ".validate": "newData.val() === root.child('rooms/'+$code+'/round/id').val()"
           }
         },
         "results": {
