@@ -15,7 +15,7 @@
           ".validate": "newData.val() === now || newData.val() === data.val()"
         },
         "status": {
-          ".write": "auth != null && (root.child('rooms/'+$code+'/hostId').val() === auth.uid || root.child('rooms/'+$code+'/round/psychicId').val() === auth.uid)",
+          ".write": "auth != null && (root.child('rooms/'+$code+'/hostId').val() === auth.uid || root.child('rooms/'+$code+'/round/psychicId').val() === auth.uid || (root.child('rooms/'+$code+'/players/'+auth.uid).exists() && root.child('rooms/'+$code+'/round/state').val() === 'revealed' && newData.val() === 'ended'))",
           ".validate": "newData.val() === 'lobby' || newData.val() === 'playing' || newData.val() === 'ended'"
         },
         "settings": {
@@ -59,7 +59,7 @@
           }
         },
         "round": {
-          ".write": "auth != null && (root.child('rooms/'+$code+'/hostId').val() === auth.uid || root.child('rooms/'+$code+'/round/psychicId').val() === auth.uid) && newData.exists()",
+          ".write": "auth != null && newData.exists() && (root.child('rooms/'+$code+'/hostId').val() === auth.uid || root.child('rooms/'+$code+'/round/psychicId').val() === auth.uid || (root.child('rooms/'+$code+'/players/'+auth.uid).exists() && data.child('state').val() === 'revealed' && data.parent().child('results/'+data.child('id').val()).exists() && newData.child('num').val() === data.child('num').val() + 1))",
           ".validate": "newData.hasChildren(['id','num','psychicId','card','state']) && ( (((!data.exists() && newData.child('num').val() === 1) || (data.exists() && newData.child('num').val() === data.child('num').val() + 1)) && newData.child('state').val() === 'clue' && !root.child('targets/'+$code+'/'+newData.child('id').val()).exists() && newData.parent().child('players/'+newData.child('psychicId').val()).exists()) || (data.exists() && newData.child('num').val() === data.child('num').val() && newData.child('id').val() === data.child('id').val() && newData.child('psychicId').val() === data.child('psychicId').val() && (newData.child('state').val() === data.child('state').val() || (data.child('state').val() === 'clue' && newData.child('state').val() === 'betting' && root.child('targets/'+$code+'/'+data.child('id').val()).exists()) || (data.child('state').val() === 'betting' && newData.child('state').val() === 'revealed')) && (data.child('state').val() === 'clue' || newData.child('card/id').val() === data.child('card/id').val())))",
           "id": {
             ".validate": "newData.isString() && newData.val().matches(/^r[0-9]{1,6}$/)"
@@ -124,7 +124,7 @@
           }
         },
         "usedCards": {
-          ".write": "auth != null && (root.child('rooms/'+$code+'/hostId').val() === auth.uid || root.child('rooms/'+$code+'/round/psychicId').val() === auth.uid)",
+          ".write": "auth != null && (root.child('rooms/'+$code+'/hostId').val() === auth.uid || root.child('rooms/'+$code+'/round/psychicId').val() === auth.uid || (root.child('rooms/'+$code+'/players/'+auth.uid).exists() && root.child('rooms/'+$code+'/round/state').val() === 'revealed'))",
           "$id": {
             ".validate": "newData.val() === true"
           }
