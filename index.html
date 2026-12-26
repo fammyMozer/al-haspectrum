@@ -1,0 +1,958 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E4F5C">
+<title>על הספקטרום</title>
+<meta name="description" content="משחק ניחושים לחברים: רמז אחד, סקאלה אחת, ומי מתקרב הכי הרבה.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Secular+One&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#E3EEEC; --ink:#12262B; --panel:#FFFFFF; --soft:#D2E4E1; --muted:#4C646A;
+  --lead:#0E4F5C; --on-lead:#FFFFFF; --wedge:#FFFFFF; --wedge2:#EDF5F3; --near:#9FCBC4; --shadow:#12262B; --bad:#B3261E;
+  --display:"Secular One","Fredoka",system-ui,sans-serif;
+  --body:"Fredoka",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0B1C21; --ink:#EEF6F4; --panel:#163037; --soft:#22444C; --muted:#A9C2C3;
+    --lead:#FFE7B0; --on-lead:#12262B; --wedge:#1C3B43; --wedge2:#17333A; --near:#7E7A5C; --shadow:#000; --bad:#FFB4AB;
+    color-scheme:dark;
+  }
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.4;min-height:100vh;min-height:100dvh;-webkit-tap-highlight-color:transparent;padding-top:env(safe-area-inset-top,0px)}
+h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1.15;margin:0}
+h2{font-size:24px}
+.wrap{max-width:520px;margin:0 auto;padding:12px 14px 28px}
+.screen{display:none}.screen.on{display:block}
+.hidden{display:none!important}
+.card{background:var(--panel);border:2.5px solid var(--ink);border-radius:20px;box-shadow:4px 4px 0 var(--shadow);padding:16px;margin-bottom:16px}
+.center{text-align:center}
+.btn{font:600 18px/1.15 var(--body);border:2.5px solid var(--ink);border-radius:999px;padding:10px 18px;background:var(--panel);color:var(--ink);box-shadow:3px 3px 0 var(--shadow);cursor:pointer;min-height:50px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:active{transform:translate(3px,3px);box-shadow:none}
+.btn.primary{background:var(--lead);color:var(--on-lead)}
+.btn.block{width:100%}
+.btn:disabled{opacity:.45;box-shadow:none;transform:none;cursor:default}
+.link{background:none;border:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px;font:500 16px var(--body);padding:10px 6px;min-height:44px;cursor:pointer}
+.link.bad{color:var(--bad)}
+.icon{width:44px;height:44px;border-radius:50%;border:2.5px solid var(--ink);background:var(--panel);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0;flex:none}
+.icon svg{width:22px;height:22px}
+:focus-visible{outline:3px solid var(--lead);outline-offset:3px}
+label.lab,.lab{display:block;font-weight:600;margin:0 0 6px}
+input[type=text],input[type=tel]{width:100%;font:500 18px var(--body);padding:10px 14px;border:2.5px solid var(--ink);border-radius:14px;background:var(--panel);color:var(--ink);min-height:50px}
+input::placeholder{color:var(--muted);opacity:.9}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}.row>.fit{flex:none}
+.muted{color:var(--muted)}
+.stack{display:grid;gap:12px}
+.check{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:500;cursor:pointer}
+.check input{width:22px;height:22px;accent-color:var(--lead);margin:0;flex:none}
+
+/* כניסה */
+.hero{text-align:center;padding:14px 0 18px}
+.hero svg{width:min(270px,74vw);height:auto;display:block;margin:0 auto 6px}
+.logo{font-size:clamp(38px,11.5vw,54px)}
+.hero p{margin:6px 0 0;font-size:18px;font-weight:500}
+.palette{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;justify-items:center}
+.sw{width:44px;height:44px;border-radius:50%;border:2.5px solid var(--ink);cursor:pointer;padding:0;font:700 20px var(--body);display:grid;place-items:center}
+.sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--panel),0 0 0 6px var(--ink)}
+.sw:disabled{opacity:.28;cursor:not-allowed}
+details{margin-top:4px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;justify-content:center}
+details ol{margin:0;padding-inline-start:22px}
+details li{margin-bottom:6px}
+
+/* רשימת השחקנים: למעלה בלובי, למטה במשחק */
+#players{display:none;gap:6px;list-style:none;margin:0;padding:8px 14px}
+#players.top{display:flex;flex-wrap:wrap;max-width:520px;margin:0 auto;max-height:102px;overflow-y:auto;padding-bottom:2px}
+#players.bottom{display:flex;position:fixed;inset-inline:0;bottom:0;z-index:20;background:var(--panel);border-top:2.5px solid var(--ink);padding:6px 10px calc(6px + env(safe-area-inset-bottom,0px));overflow-x:auto;scrollbar-width:none;height:calc(56px + env(safe-area-inset-bottom,0px))}
+#players.bottom::-webkit-scrollbar{display:none}
+#players.bottom li:first-child{margin-inline-start:auto}#players.bottom li:last-child{margin-inline-end:auto}
+#players li{flex:none;display:flex}
+.chip{display:flex;align-items:center;gap:6px;height:42px;border:2px solid transparent;border-radius:999px;background:var(--panel);color:var(--ink);padding:0 10px 0 4px;padding-inline:4px 10px;font:600 15px var(--body);cursor:pointer;white-space:nowrap}
+#players.bottom .chip{background:var(--bg);gap:5px;padding-inline:3px 8px}
+#players.bottom .nm{max-width:58px}
+#players.bottom{gap:5px}
+.chip.me{border-color:var(--ink)}
+.chip.off{opacity:.45}
+.chip .nm{max-width:86px;overflow:hidden;text-overflow:ellipsis}
+.chip .sc{font-family:var(--display);font-weight:400;font-size:18px}
+.chip .plus{font-size:14px;font-weight:700;background:var(--lead);color:var(--on-lead);border-radius:999px;padding:0 7px;direction:ltr}
+.dot{width:30px;height:30px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font:700 15px/1 var(--body);flex:none;position:relative}
+.dot .tick{position:absolute;bottom:-5px;left:-5px;width:17px;height:17px;border-radius:50%;background:var(--ink);color:var(--panel);display:grid;place-items:center;font-size:11px}
+.dot .psyb{position:absolute;top:-6px;left:-6px;width:17px;height:17px;border-radius:50%;background:var(--lead);color:var(--on-lead);display:grid;place-items:center;font-size:12px}
+.tagp{font-size:12px;font-weight:600;color:var(--muted)}
+
+/* לובי */
+.codecap{font-weight:600;color:var(--muted)}
+.code{font-family:var(--display);font-size:clamp(56px,19vw,84px);letter-spacing:.1em;line-height:1;margin:4px 0 14px;direction:ltr}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;min-height:46px;border:2.5px solid var(--ink);border-radius:999px;background:var(--panel);color:var(--ink);font:600 16px var(--body);cursor:pointer;padding:4px 8px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--lead);color:var(--on-lead)}
+.seg button:disabled{cursor:default}
+
+/* משחק */
+#s-game.on{display:flex;flex-direction:column;gap:8px;min-height:calc(100dvh - 72px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));padding-bottom:56px}
+body.ingame .wrap{padding-bottom:0;padding-top:8px}
+.gtop{display:flex;align-items:center;gap:10px}
+.gtop .inf{flex:1;min-width:0;line-height:1.2}
+.gtop .inf b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gtop .inf span{font-size:14px;color:var(--muted);font-weight:500}
+.ends{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.end{background:var(--panel);border:2.5px solid var(--ink);border-radius:16px;padding:8px 10px;min-height:62px;display:flex;align-items:center;gap:8px;font-family:var(--display);font-size:clamp(16px,4.7vw,21px);line-height:1.12;overflow-wrap:anywhere}
+.end i{font-style:normal;font-family:var(--body);font-weight:700;font-size:14px;color:var(--muted);flex:none}
+.end span{flex:1;text-align:center}
+.end.b{flex-direction:row-reverse}
+.dialbox{width:100%;max-width:min(480px,calc((100dvh - 330px)*1.72));min-width:270px;margin:auto}
+#dial{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none;overflow:visible}
+#dial{outline:none}
+body.kb #dial:focus-visible{outline:3px solid var(--lead);border-radius:20px}
+#dial .w{fill:var(--wedge);stroke:var(--ink);stroke-width:1.5;transition:fill .5s .15s}
+#dial .w.alt{fill:var(--wedge2)}
+#dial .w.t3{fill:var(--lead)}#dial .w.t1{fill:var(--near)}
+#dial .num{font:600 17px var(--body);fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#dial .num.on3{fill:var(--on-lead)}
+#dial .pt{font:400 22px var(--display);fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#dial .pt.p3{fill:var(--on-lead)}
+#dial .rim{fill:none;stroke:var(--ink);stroke-width:4}
+#dial .hub{fill:var(--panel);stroke:var(--ink);stroke-width:3}
+#dial .hubn{font:400 40px var(--display);fill:var(--ink);text-anchor:middle}
+#dial .shut{fill:var(--lead);stroke:var(--ink);stroke-width:2;transform-origin:200px 206px;transition:transform .7s cubic-bezier(.5,0,.2,1)}
+#dial .shut.open{transform:rotate(-180deg)}
+#dial .needle line{stroke:var(--ink);stroke-width:9;stroke-linecap:round}
+#dial .needle line.c{stroke-width:5}
+#dial .needle{transform-origin:200px 206px;transition:transform .12s}
+#dial.play{cursor:pointer}
+#dial .mk circle{stroke:#12262B;stroke-width:2}
+#dial .mk text{font-weight:700;font-family:var(--body);text-anchor:middle;dominant-baseline:central}
+#dial .mk{animation:drop .45s cubic-bezier(.3,1.5,.6,1) backwards}
+@keyframes drop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
+#dial .mk{transform-box:fill-box;transform-origin:center}
+.say{text-align:center;min-height:54px;display:flex;flex-direction:column;justify-content:center}
+.say .clue{font-family:var(--display);font-size:24px;line-height:1.15;overflow-wrap:anywhere}
+.say .hint{font-weight:500;color:var(--muted)}
+.acts{display:flex;gap:10px}
+.acts .btn{flex:1;padding-inline:10px}
+.acts .btn.fit{flex:0 0 auto}
+.subact{text-align:center;min-height:44px}
+
+/* סיום */
+.board{list-style:none;margin:0;padding:0}
+.board li{display:flex;align-items:center;gap:12px;padding:9px 4px;border-bottom:2px dashed var(--soft);font-weight:500;font-size:19px}
+.board li:last-child{border:0}
+.board .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.board .sc{font-family:var(--display);font-size:26px}
+.winner{font-family:var(--display);font-size:32px;line-height:1.15;margin:6px 0 0;overflow-wrap:anywhere}
+
+dialog{border:2.5px solid var(--ink);border-radius:22px;background:var(--panel);color:var(--ink);padding:18px;width:min(94vw,440px);max-height:90dvh;overflow:auto;box-shadow:6px 6px 0 var(--shadow)}
+dialog::backdrop{background:rgba(6,20,24,.62)}
+.dh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.menu{display:grid;gap:10px}
+.or{display:flex;align-items:center;gap:10px;color:var(--muted);font-weight:600}
+.or::before,.or::after{content:"";flex:1;border-top:2px dashed var(--soft)}
+.toast{position:fixed;inset-inline:14px;top:calc(10px + env(safe-area-inset-top,0px));z-index:90;max-width:480px;margin:0 auto;background:var(--ink);color:var(--bg);font-weight:600;padding:12px 16px;border-radius:16px;text-align:center;transform:translateY(-160%);transition:transform .25s;pointer-events:none;visibility:hidden}
+.toast.show{transform:none;visibility:visible}
+.bar{background:var(--ink);color:var(--bg);border-radius:16px;padding:8px 14px;display:flex;align-items:center;gap:10px;font-weight:600;margin-bottom:10px}
+.bar span{flex:1}
+.bar .btn{min-height:44px;font-size:16px;box-shadow:none}
+#update{position:fixed;inset-inline:12px;bottom:70px;z-index:60;max-width:480px;margin:0 auto}
+@media (max-height:600px){.gtop .icon{width:40px;height:40px}.end{min-height:50px}.say{min-height:40px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<ul id="players" aria-label="שחקנים"></ul>
+
+<div class="wrap">
+<div class="bar hidden" id="takeover"><span>המארח התנתק</span><button class="btn" id="btn-takeover">להחליף אותו</button></div>
+
+<!-- כניסה -->
+<section class="screen on" id="s-home">
+  <div class="hero">
+    <svg viewBox="0 0 270 142" aria-hidden="true" id="hero-art"></svg>
+    <h1 class="logo">על הספקטרום</h1>
+    <p id="home-tag">רמז אחד. איפה זה נופל?</p>
+  </div>
+  <div class="card stack">
+    <div><label class="lab" for="name">השם שלך</label><input type="text" id="name" maxlength="20" autocomplete="nickname"></div>
+    <div><div class="lab">הצבע שלך</div><div class="palette" id="home-palette"></div></div>
+    <button class="btn primary block" id="btn-main">פתיחת חדר</button>
+  </div>
+  <div class="card stack" id="join-card">
+    <div><label class="lab" for="join-code">יש לך קוד של חדר?</label>
+      <div class="row"><input type="tel" id="join-code" inputmode="numeric" maxlength="4" placeholder="4 ספרות"><button class="btn fit" id="btn-join">כניסה</button></div></div>
+    <button class="btn block hidden" id="btn-rejoin"></button>
+  </div>
+  <button class="link hidden" id="btn-otherroom" style="display:block;margin:0 auto">למסך הראשי</button>
+  <details><summary>איך משחקים?</summary>
+    <ol>
+      <li>בכל סיבוב יש כרטיס עם שני קצוות, ומספר סודי בין 0 ל-10&rlm;.</li>
+      <li>רק הרמזן רואה את המספר, והוא נותן רמז שמתאים למקום הזה על הסקאלה.</li>
+      <li>כל השאר מהמרים בסתר איפה המספר נמצא.</li>
+      <li>פגיעה מדויקת: 3 נקודות. טעות של דרגה אחת: נקודה אחת.</li>
+    </ol>
+  </details>
+</section>
+
+<!-- לובי -->
+<section class="screen" id="s-lobby">
+  <div class="card center">
+    <div class="codecap">קוד החדר</div>
+    <div class="code" id="lobby-code"></div>
+    <button class="btn block" data-act="share">שיתוף קישור לחדר</button>
+  </div>
+  <div class="card">
+    <div class="lab">כמה פעמים כל אחד יהיה רמזן?</div>
+    <div class="seg" id="turns"><button data-turns="1">1</button><button data-turns="2">2</button><button data-turns="3">3</button><button data-turns="0">בלי הגבלה</button></div>
+  </div>
+  <button class="btn primary block" id="btn-start">התחלה</button>
+  <p class="center muted" id="lobby-wait" style="font-weight:500;margin:10px 0"></p>
+  <div class="center"><button class="link" data-act="addcard">הוספת כרטיס</button> <button class="link" data-act="leave">יציאה מהחדר</button></div>
+</section>
+
+<!-- משחק -->
+<section class="screen" id="s-game">
+  <div class="gtop">
+    <div class="inf"><b id="g-psy"></b><span id="g-round"></span></div>
+    <button class="btn hidden" id="g-swap" style="min-height:44px;font-size:15px;padding:4px 14px">החלפת כרטיס</button>
+    <button class="icon" id="g-menu" aria-label="תפריט"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
+  </div>
+  <div class="ends"><div class="end a"><i>0</i><span id="g-a"></span></div><div class="end b"><i>10</i><span id="g-b"></span></div></div>
+  <div class="dialbox"><svg id="dial" viewBox="0 0 400 212" role="slider" aria-label="ההימור שלי" aria-valuemin="0" aria-valuemax="10" tabindex="0"></svg></div>
+  <div class="say" id="g-say" aria-live="polite"></div>
+  <input type="text" id="g-clue" class="hidden" maxlength="60" placeholder="רמז בכתב (לא חובה)" aria-label="רמז בכתב" enterkeyhint="done">
+  <div class="acts" id="g-acts"></div>
+</section>
+
+<!-- סיום -->
+<section class="screen" id="s-end">
+  <div class="card center"><h2>המשחק נגמר</h2><p class="winner" id="e-winner"></p></div>
+  <div class="card"><ol class="board" id="e-board"></ol></div>
+  <button class="btn primary block" id="btn-again">משחק נוסף</button>
+  <p class="center muted" id="e-wait" style="font-weight:500">ממתינים למארח</p>
+  <div class="center"><button class="link" data-act="leave">יציאה מהחדר</button></div>
+</section>
+</div>
+
+<div class="bar hidden" id="update"><span>יש גרסה חדשה של המשחק</span><button class="btn" id="btn-update">עדכון</button></div>
+
+<dialog id="d-menu"><div class="dh"><h2>תפריט</h2><button class="icon" data-close aria-label="סגירה">✕</button></div>
+  <div class="menu">
+    <button class="btn" data-act="addcard">הוספת כרטיס לחפיסה</button>
+    <button class="btn" data-act="share">שיתוף קישור לחדר</button>
+    <button class="btn" data-act="color">החלפת צבע</button>
+    <button class="btn" id="m-skip" data-act="skip">דילוג על הרמזן</button>
+    <button class="btn" id="m-end" data-act="end">סיום המשחק</button>
+    <button class="link bad" data-act="leave">יציאה מהחדר</button>
+  </div></dialog>
+
+<dialog id="d-color"><div class="dh"><h2>הצבע שלך</h2><button class="icon" data-close aria-label="סגירה">✕</button></div><div class="palette" id="d-palette"></div></dialog>
+
+<dialog id="d-card"><div class="dh"><h2 id="dc-title"></h2><button class="icon" data-close aria-label="סגירה">✕</button></div>
+  <div class="stack">
+    <p id="dc-warn" class="hidden" style="margin:0;font-weight:500">ההימורים של הסיבוב הזה יתבטלו, ויוגרל מספר חדש.</p>
+    <div id="dc-random" class="stack"><button class="btn primary block" id="dc-rand">כרטיס אקראי אחר</button><div class="or">או כרטיס חדש</div></div>
+    <form class="stack" id="dc-form">
+      <div><label class="lab" for="dc-a">הקצה של 0</label><input type="text" id="dc-a" maxlength="30" placeholder="למשל: זול" autocomplete="off"></div>
+      <div><label class="lab" for="dc-b">הקצה של 10</label><input type="text" id="dc-b" maxlength="30" placeholder="למשל: יקר" autocomplete="off"></div>
+      <label class="check"><input type="checkbox" id="dc-save">לשמור גם למשחקים הבאים</label>
+      <button class="btn block" id="dc-ok"></button>
+    </form>
+  </div></dialog>
+
+<dialog id="d-ask"><h2 id="ask-t" style="margin-bottom:14px"></h2><div class="row"><button class="btn primary" id="ask-y"></button><button class="btn" data-close>ביטול</button></div></dialog>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+(() => {
+'use strict';
+const APP_VERSION = '2026-12-26a';
+/* ההגדרות האלה ציבוריות מטבען. מי יכול לקרוא ולכתוב נקבע ב-database.rules.json */
+firebase.initializeApp({
+  apiKey: "AIzaSyB44RznBFMQumbZ9Nn7Vagv62ZJ5nskry8",
+  authDomain: "al-haspectrum.firebaseapp.com",
+  databaseURL: "https://al-haspectrum-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "al-haspectrum",
+  storageBucket: "al-haspectrum.firebasestorage.app",
+  messagingSenderId: "193268522687",
+  appId: "1:193268522687:web:fc452ce69f62a55547b00a"
+});
+const db = firebase.database();
+const SV = firebase.database.ServerValue.TIMESTAMP;
+
+/* ---------- עזרים ---------- */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('spec:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('spec:' + k, JSON.stringify(v)); } catch (e) {} }
+};
+const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const COLORS = {
+  c0: ['אדום', '#E5383B', '#fff'], c1: ['כתום', '#FF8A00', '#12262B'], c2: ['צהוב', '#FFD60A', '#12262B'],
+  c3: ['ליים', '#A7E22E', '#12262B'], c4: ['ירוק', '#138A3E', '#fff'], c5: ['טורקיז', '#19CDBB', '#12262B'],
+  c6: ['תכלת', '#7CC8FF', '#12262B'], c7: ['כחול', '#1F55E0', '#fff'], c8: ['סגול', '#7B2FD6', '#fff'],
+  c9: ['ורוד', '#FF6FB5', '#12262B'], c10: ['חום', '#8A5230', '#fff'], c11: ['אפור', '#9BA3A8', '#12262B']
+};
+const colorOf = p => COLORS[p && p.color] || COLORS.c11;
+const letter = n => Array.from(clean(n))[0] || '?';
+const dot = (p, inner) => { const c = colorOf(p); return `<span class="dot" style="background:${c[1]};color:${c[2]}">${esc(letter(p.name))}${inner || ''}</span>`; };
+
+let toastT;
+function toast(m) {
+  const el = $('#toast'); el.textContent = m; el.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2800);
+}
+const NETERR = 'משהו השתבש. כדאי לבדוק את החיבור ולנסות שוב.';
+let askCb = null;
+function ask(text, yes, cb) { $('#ask-t').textContent = text; $('#ask-y').textContent = yes; askCb = cb; $('#d-ask').showModal(); }
+$('#ask-y').addEventListener('click', () => { $('#d-ask').close(); const f = askCb; askCb = null; if (f) f(); });
+
+/* ---------- מצב ---------- */
+const me = { uid: null, name: LS.get('name', ''), color: LS.get('color', null) };
+const S = { code: null, room: null, screen: 'home', joinCode: null, taken: {}, base: [], saved: {}, pick: null, target: null, rid: null, busy: false };
+let offset = 0;
+db.ref('.info/serverTimeOffset').on('value', s => { offset = s.val() || 0; });
+const now = () => Date.now() + offset;
+
+const authReady = new Promise(res => {
+  const off = firebase.auth().onAuthStateChanged(async u => {
+    off();
+    try { if (!u) u = (await firebase.auth().signInAnonymously()).user; } catch (e) { u = null; }
+    if (u) me.uid = u.uid;
+    res(!!u);
+  });
+});
+async function needAuth() { const ok = await authReady; if (!ok) toast(NETERR); return ok; }
+
+const roomRef = p => db.ref('rooms/' + S.code + (p ? '/' + p : ''));
+const players = () => { const o = (S.room && S.room.players) || {}; return Object.keys(o).map(id => ({ id, ...o[id] })).sort((a, b) => a.joinedAt - b.joinedAt || (a.id < b.id ? -1 : 1)); };
+const isHost = () => !!S.room && S.room.hostId === me.uid;
+const isPsy = () => !!(S.room && S.room.round && S.room.round.psychicId === me.uid);
+const pname = id => { const p = S.room && S.room.players && S.room.players[id]; return p ? p.name : 'שחקן שיצא'; };
+const points = (bet, target) => { const d = Math.abs(bet - target); return d === 0 ? 3 : d === 1 ? 1 : 0; };
+function score(id) {
+  let n = 0;
+  for (const r of Object.values(S.room.results || {})) if (r.bets && r.bets[id] != null) n += points(r.bets[id], r.target);
+  return n;
+}
+const isLocked = id => !!(S.room.round && S.room.locked && S.room.locked[id] === S.room.round.id);
+
+function show(name) {
+  if (S.screen !== name) window.scrollTo(0, 0);
+  S.screen = name;
+  $$('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + name));
+  document.body.classList.toggle('ingame', name === 'game');
+}
+
+/* ---------- צבעים ---------- */
+function paintPalette(el, chosen, taken) {
+  el.innerHTML = Object.keys(COLORS).map(id => {
+    const c = COLORS[id], by = taken[id], busy = by && by !== me.uid;
+    return `<button type="button" class="sw" data-color="${id}" style="background:${c[1]};color:${c[2]}" aria-label="${c[0]}${busy ? ', תפוס' : ''}" aria-pressed="${id === chosen}" ${busy ? 'disabled' : ''}>${busy ? '✕' : id === chosen ? '✓' : ''}</button>`;
+  }).join('');
+}
+function freeColor(taken) {
+  const free = Object.keys(COLORS).filter(id => !taken[id] || taken[id] === me.uid);
+  return free.length ? free[Math.floor(Math.random() * free.length)] : null;
+}
+function paintHome() {
+  if (!me.color || (S.taken[me.color] && S.taken[me.color] !== me.uid)) me.color = freeColor(S.taken) || me.color;
+  paintPalette($('#home-palette'), me.color, S.taken);
+}
+$('#home-palette').addEventListener('click', e => {
+  const b = e.target.closest('[data-color]'); if (!b) return;
+  me.color = b.dataset.color; LS.set('color', me.color); paintHome();
+});
+$('#d-palette').addEventListener('click', async e => {
+  const b = e.target.closest('[data-color]'); if (!b || !S.room) return;
+  const id = b.dataset.color, old = S.room.players[me.uid].color;
+  $('#d-color').close();
+  if (id === old) return;
+  try {
+    /* עדכון אחד: תופס את החדש ומשחרר את הישן. אם מישהו הקדים, השרת דוחה את שניהם */
+    await roomRef().update({ ['colors/' + id]: me.uid, ['colors/' + old]: null, ['players/' + me.uid + '/color']: id });
+    me.color = id; LS.set('color', id);
+  } catch (err) { toast('הצבע הזה כבר נתפס'); }
+});
+
+/* ---------- כניסה לחדר ---------- */
+function takeName() {
+  const n = clean($('#name').value).slice(0, 20);
+  if (!n) { toast('צריך לכתוב שם'); $('#name').focus(); return false; }
+  me.name = n; LS.set('name', n); return true;
+}
+async function createRoom() {
+  if (!takeName() || !(await needAuth())) return;
+  try {
+    let code = null;
+    for (let i = 0; i < 30 && !code; i++) {
+      const c = String(1000 + Math.floor(Math.random() * 9000));
+      if (!(await db.ref('rooms/' + c + '/createdAt').get()).exists()) code = c;
+    }
+    if (!code) throw new Error('full');
+    await db.ref().update({
+      ['rooms/' + code]: {
+        hostId: me.uid, createdAt: SV, status: 'lobby', settings: { turnsEach: 2 },
+        colors: { [me.color]: me.uid },
+        players: { [me.uid]: { name: me.name, color: me.color, online: true, joinedAt: SV } }
+      },
+      ['targets/' + code]: null, ['bets/' + code]: null, ['roomIndex/' + code]: SV
+    });
+    enterRoom(code);
+    cleanup();
+  } catch (e) { toast(NETERR); }
+}
+async function joinRoom(code) {
+  code = String(code || '').replace(/\D/g, '');
+  if (code.length !== 4) { toast('קוד חדר הוא 4 ספרות'); return; }
+  if (!takeName() || !(await needAuth())) return;
+  try {
+    for (let i = 0; i < 4; i++) {
+      const room = (await db.ref('rooms/' + code).get()).val();
+      if (!room) { toast('לא מצאנו חדר ' + code); return; }
+      if (room.players && room.players[me.uid]) {
+        await db.ref(`rooms/${code}/players/${me.uid}`).update({ name: me.name, online: true });
+        return enterRoom(code);
+      }
+      const taken = room.colors || {};
+      let col = me.color;
+      if (!col || taken[col]) { col = freeColor(taken); if (!col) { toast('החדר מלא (12 שחקנים)'); return; } }
+      try {
+        await db.ref('rooms/' + code).update({ ['colors/' + col]: me.uid, ['players/' + me.uid]: { name: me.name, color: col, online: true, joinedAt: SV } });
+      } catch (e) { continue; } /* מישהו תפס את הצבע באותו רגע, מנסים שוב */
+      if (me.color && col !== me.color) toast('הצבע שבחרת נתפס, קיבלת ' + COLORS[col][0]);
+      me.color = col; LS.set('color', col);
+      return enterRoom(code);
+    }
+    toast(NETERR);
+  } catch (e) { toast(NETERR); }
+}
+function enterRoom(code) {
+  detach(); watchJoin(null);
+  Object.assign(S, { code, room: null, rid: null, pick: null, target: null });
+  LS.set('last', code);
+  try { history.replaceState(null, '', location.pathname + '?room=' + code); } catch (e) {}
+  $('#lobby-code').textContent = code;
+  const pref = roomRef('players/' + me.uid);
+  S.conn = db.ref('.info/connected');
+  S.connCb = S.conn.on('value', s => {
+    if (s.val() !== true) return;
+    pref.onDisconnect().update({ online: false, lastSeen: SV }).catch(() => {});
+    pref.update({ online: true }).catch(() => {});
+  });
+  S.savedRef = db.ref('savedCards');
+  S.savedCb = S.savedRef.on('value', s => { S.saved = s.val() || {}; }, () => {});
+  S.ref = roomRef();
+  S.cb = S.ref.on('value', s => onRoom(s.val()), () => toast(NETERR));
+}
+function detach() {
+  if (S.ref) S.ref.off('value', S.cb);
+  if (S.conn) S.conn.off('value', S.connCb);
+  if (S.savedRef) S.savedRef.off('value', S.savedCb);
+  S.ref = S.conn = S.savedRef = null;
+}
+function goHome() {
+  detach();
+  Object.assign(S, { code: null, room: null, joinCode: null, taken: {} });
+  LS.set('last', null);
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  $$('dialog[open]').forEach(d => d.close());
+  $('#players').className = ''; $('#takeover').classList.add('hidden');
+  homeMode(); show('home');
+}
+async function leaveRoom() {
+  const room = S.room, ps = players(), up = {};
+  if (!room) return goHome();
+  const pref = roomRef('players/' + me.uid);
+  pref.onDisconnect().cancel();
+  const heir = ps.find(p => p.id !== me.uid && p.online) || (room.status === 'lobby' && ps.find(p => p.id !== me.uid));
+  if (isHost() && heir) up.hostId = heir.id;
+  if (room.status === 'lobby' && (heir || !isHost())) {
+    up['colors/' + room.players[me.uid].color] = null; up['players/' + me.uid] = null;
+  } else {
+    up['players/' + me.uid + '/online'] = false; up['players/' + me.uid + '/lastSeen'] = SV;
+  }
+  const ref = roomRef();
+  goHome();
+  ref.update(up).catch(() => {});
+}
+/* בכניסה דרך קישור: מראים בזמן אמת אילו צבעים תפוסים */
+function watchJoin(code) {
+  if (S.jref) { S.jref.off('value', S.jcb); S.jref = null; }
+  S.joinCode = code; S.taken = {};
+  if (code) { S.jref = db.ref('rooms/' + code + '/colors'); S.jcb = S.jref.on('value', s => { S.taken = s.val() || {}; paintHome(); }, () => {}); }
+}
+function homeMode() {
+  const j = S.joinCode;
+  $('#btn-main').textContent = j ? 'כניסה לחדר ' + j : 'פתיחת חדר';
+  $('#home-tag').textContent = j ? 'הזמינו אותך למשחק' : 'רמז אחד. איפה זה נופל?';
+  $('#join-card').classList.toggle('hidden', !!j);
+  $('#btn-otherroom').classList.toggle('hidden', !j);
+  $('#name').value = me.name;
+  paintHome();
+  const last = LS.get('last', null), rb = $('#btn-rejoin');
+  rb.classList.add('hidden');
+  if (!j && last) authReady.then(async ok => {
+    if (!ok) return;
+    try {
+      const s = await db.ref(`rooms/${last}/players/${me.uid}/name`).get();
+      if (s.exists() && !S.code) { rb.textContent = 'חזרה לחדר ' + last; rb.dataset.code = last; rb.classList.remove('hidden'); }
+    } catch (e) {}
+  });
+}
+async function cleanup() {
+  try {
+    const old = (await db.ref('roomIndex').orderByValue().endAt(now() - 2 * 86400000 - 60000).limitToFirst(20).get()).val() || {};
+    for (const c of Object.keys(old)) if (c !== S.code && old[c] < now() - 2 * 86400000) await db.ref().update({ ['rooms/' + c]: null, ['targets/' + c]: null, ['bets/' + c]: null, ['roomIndex/' + c]: null }).catch(() => {});
+  } catch (e) {}
+}
+
+/* ---------- כרטיסים ---------- */
+fetch('cards.json').then(r => r.json()).then(a => { S.base = a; }).catch(() => {});
+function deck() {
+  const out = S.base.slice();
+  const add = (o, pre) => { for (const k of Object.keys(o || {})) out.push({ id: pre + k, a: o[k].a, b: o[k].b }); };
+  add(S.saved, 's'); add(S.room.roomCards, 'm');
+  return out;
+}
+const pairKey = (a, b) => [clean(a).toLowerCase(), clean(b).toLowerCase()].sort().join('|');
+function drawCard(up) {
+  const used = S.room.usedCards || {}, cur = S.room.round && S.room.round.card.id;
+  let all = deck();
+  if (!all.length) return null;
+  let free = all.filter(c => !used[c.id] && c.id !== cur);
+  if (!free.length) { /* החפיסה נגמרה, מתחילים אותה מחדש */
+    up.usedCards = null;
+    free = all.filter(c => c.id !== cur);
+    if (!free.length) free = all;
+    const c = free[Math.floor(Math.random() * free.length)];
+    up.usedCards = { [c.id]: true };
+    return { id: c.id, a: c.a, b: c.b };
+  }
+  const c = free[Math.floor(Math.random() * free.length)];
+  up['usedCards/' + c.id] = true;
+  return { id: c.id, a: c.a, b: c.b };
+}
+let cardMode = 'add';
+function openCard(mode) {
+  cardMode = mode;
+  const swap = mode === 'swap';
+  $('#dc-title').textContent = swap ? 'החלפת כרטיס' : 'כרטיס חדש';
+  $('#dc-random').classList.toggle('hidden', !swap);
+  $('#dc-warn').classList.toggle('hidden', !(swap && S.room.round.state === 'betting'));
+  $('#dc-ok').textContent = swap ? 'לשחק עם הכרטיס הזה' : 'הוספה לחפיסה';
+  $('#dc-a').value = $('#dc-b').value = ''; $('#dc-save').checked = false;
+  $$('dialog[open]').forEach(d => d.close());
+  $('#d-card').showModal();
+}
+/* מחליף את הכרטיס בסיבוב. בשלב הרמז המספר הסודי נשאר. אחרי פתיחת ההימורים נפתח סיבוב נקי */
+async function swapCard(card, up) {
+  const r = S.room.round;
+  if (!r || r.state === 'revealed') { toast('הסיבוב כבר נחשף'); return; }
+  if (r.state === 'clue') { up['round/card'] = card; up['round/clue'] = null; }
+  else up.round = newRound(r.psychicId, card);
+  try { await roomRef().update(up); $('#d-card').close(); $('#g-clue').value = ''; } catch (e) { toast(NETERR); }
+}
+$('#dc-rand').addEventListener('click', () => { const up = {}, c = drawCard(up); if (c) swapCard(c, up); });
+$('#dc-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const a = clean($('#dc-a').value).slice(0, 30), b = clean($('#dc-b').value).slice(0, 30);
+  if (!a || !b) { toast('צריך למלא את שני הקצוות'); return; }
+  if (a.toLowerCase() === b.toLowerCase()) { toast('שני הקצוות זהים'); return; }
+  const k = pairKey(a, b), dup = deck().find(c => pairKey(c.a, c.b) === k);
+  if (dup && cardMode === 'add') { toast('הכרטיס הזה כבר בחפיסה'); return; }
+  const btn = $('#dc-ok'); btn.disabled = true;
+  try {
+    let id = dup && dup.id;
+    if (!dup) {
+      if ($('#dc-save').checked) {
+        const ref = db.ref('savedCards').push(); id = 's' + ref.key;
+        await ref.set({ a, b, by: me.uid, createdAt: SV });
+      } else {
+        const ref = roomRef('roomCards').push(); id = 'm' + ref.key;
+        await ref.set({ a, b, by: me.uid });
+      }
+    }
+    if (cardMode === 'swap') await swapCard({ id, a, b }, { ['usedCards/' + id]: true });
+    else { $('#d-card').close(); toast('הכרטיס נוסף לחפיסה'); }
+  } catch (err) { toast(NETERR); }
+  btn.disabled = false;
+});
+
+/* ---------- מהלך המשחק ---------- */
+function newRound(psychicId, card) {
+  const n = S.room.round ? S.room.round.num + 1 : 1;
+  return { id: 'r' + n, num: n, psychicId, card, state: 'clue' };
+}
+/* הרמזן הבא: מי שהיה רמזן הכי מעט פעמים, ואז לפי סדר הכניסה */
+function nextPsychic(fresh) {
+  const t = {}, lim = S.room.settings.turnsEach, prev = !fresh && S.room.round && S.room.round.psychicId;
+  if (!fresh) for (const r of Object.values(S.room.results || {})) t[r.psychicId] = (t[r.psychicId] || 0) + 1;
+  let c = players().filter(p => p.online && (!lim || (t[p.id] || 0) < lim));
+  if (c.length > 1) c = c.filter(p => p.id !== prev);
+  c.sort((a, b) => (t[a.id] || 0) - (t[b.id] || 0));
+  return c.length ? c[0].id : null;
+}
+async function run(fn) { if (S.busy) return; S.busy = true; try { await fn(); } catch (e) { toast(NETERR); } S.busy = false; if (S.room) render(); }
+const startGame = () => run(async () => {
+  if (players().filter(p => p.online).length < 2) { toast('צריך לפחות שני שחקנים'); return; }
+  const up = { status: 'playing', results: null }, card = drawCard(up);
+  if (!card) { toast('הכרטיסים עוד נטענים'); return; }
+  up.round = newRound(nextPsychic(true), card);
+  await roomRef().update(up);
+});
+const nextRound = () => run(async () => {
+  const id = nextPsychic(false);
+  if (!id) return roomRef('status').set('ended');
+  const up = {}, card = drawCard(up);
+  if (!card) { toast('הכרטיסים עוד נטענים'); return; }
+  up.round = newRound(id, card);
+  await roomRef().update(up);
+});
+const openBets = () => run(async () => {
+  if (S.target == null) return;
+  const clue = clean($('#g-clue').value).slice(0, 60);
+  await roomRef('round').update({ state: 'betting', clue: clue || null });
+});
+const lockBet = () => run(async () => {
+  const id = S.room.round.id;
+  if (S.pick == null) return;
+  try { await db.ref().update({ [`bets/${S.code}/${id}/${me.uid}`]: S.pick, [`rooms/${S.code}/locked/${me.uid}`]: id }); }
+  catch (e) { toast('ההימורים כבר נסגרו'); }
+});
+const unlockBet = () => run(() => roomRef('locked/' + me.uid).remove());
+const reveal = () => run(() => roomRef('round/state').set('revealed'));
+
+/* המספר הסודי נמצא מחוץ לחדר. רק הרמזן יכול לקרוא אותו לפני החשיפה */
+async function loadTarget(id) {
+  const ref = db.ref(`targets/${S.code}/${id}`);
+  for (let i = 0; i < 5 && S.rid === id; i++) {
+    try {
+      let v = (await ref.get()).val();
+      if (v == null) {
+        const a = new Uint32Array(1); let x;
+        do { crypto.getRandomValues(a); x = a[0]; } while (x >= 4294967290);
+        v = x % 11;
+        await ref.set(v);
+      }
+      if (S.rid === id) { S.target = v; render(); }
+      return;
+    } catch (e) { await wait(500 * (i + 1)); }
+  }
+}
+async function loadBet(id) {
+  try { const v = (await db.ref(`bets/${S.code}/${id}/${me.uid}`).get()).val(); if (v != null && S.rid === id && S.pick == null) { S.pick = v; render(); } } catch (e) {}
+}
+/* אחרי חשיפה: מישהו מהמחוברים כותב את התוצאה. החוקים בודקים שהיא נכונה, וכתיבה כפולה נדחית */
+let writing = null;
+async function writeResult(r) {
+  if (writing === S.code + r.id) return;
+  writing = S.code + r.id;
+  if (!isHost()) await wait(700 + Math.random() * 1200);
+  for (let i = 0; i < 5; i++) {
+    const cur = S.room && S.room.round;
+    if (!cur || cur.id !== r.id || (S.room.results || {})[r.id]) return;
+    try {
+      const [t, b, l] = await Promise.all([db.ref(`targets/${S.code}/${r.id}`).get(), db.ref(`bets/${S.code}/${r.id}`).get(), roomRef('locked').get()]);
+      const bets = {}, lk = l.val() || {}, all = b.val() || {};
+      for (const u of Object.keys(all)) if (lk[u] === r.id) bets[u] = all[u];
+      await roomRef('results/' + r.id).set({ target: t.val(), psychicId: r.psychicId, bets });
+      return;
+    } catch (e) { await wait(800); }
+  }
+}
+/* כולם נעלו? חושפים. מי שהתנתק ממש עכשיו מקבל 15 שניות לחזור */
+function waitingFor() {
+  const r = S.room.round;
+  return players().filter(p => p.id !== r.psychicId && !isLocked(p.id) && (p.online || (p.lastSeen || 0) > now() - 15000));
+}
+let autoT = null;
+function autoReveal() {
+  const r = S.room && S.room.round;
+  if (!r || S.room.status !== 'playing' || r.state !== 'betting') return;
+  if (waitingFor().length || !players().some(p => p.id !== r.psychicId && isLocked(p.id))) return;
+  if (autoT) return;
+  const id = r.id;
+  autoT = setTimeout(() => {
+    autoT = null;
+    const c = S.room && S.room.round;
+    if (c && c.id === id && c.state === 'betting' && !waitingFor().length) roomRef('round/state').set('revealed').catch(() => {});
+  }, isHost() ? 350 : 1000 + Math.random() * 800);
+}
+setInterval(() => { if (S.room) { autoReveal(); renderTakeover(); } }, 3000);
+
+/* ---------- עדכוני חדר ---------- */
+function onRoom(room) {
+  if (!room) { toast('החדר נסגר'); goHome(); return; }
+  if (!room.players || !room.players[me.uid]) { toast('המארח הוציא אותך מהחדר'); goHome(); return; }
+  S.room = room;
+  const r = room.round;
+  if (room.status === 'playing' && r && r.id !== S.rid) {
+    if (S.rid && $('#d-card').open && cardMode === 'swap') $('#d-card').close();
+    S.rid = r.id; S.pick = null; S.target = null; $('#g-clue').value = '';
+    if (r.psychicId === me.uid) loadTarget(r.id); else if (r.state !== 'clue') loadBet(r.id);
+  }
+  if (room.status === 'playing' && r && r.state === 'revealed' && !(room.results || {})[r.id]) writeResult(r);
+  render(); autoReveal();
+}
+function render() {
+  const room = S.room; if (!room) return;
+  if (room.status === 'playing' && room.round) { show('game'); renderGame(); }
+  else if (room.status === 'ended') { show('end'); renderEnd(); }
+  else { show('lobby'); renderLobby(); }
+  renderPlayers(); renderTakeover();
+  if ($('#d-color').open) paintPalette($('#d-palette'), room.players[me.uid].color, room.colors || {});
+}
+function renderTakeover() {
+  const h = S.room.players[S.room.hostId];
+  const gone = !h || (h.online === false && (h.lastSeen || 0) < now() - 61000);
+  const first = players().find(p => p.online && p.id !== S.room.hostId);
+  $('#takeover').classList.toggle('hidden', !(gone && first && first.id === me.uid));
+}
+$('#btn-takeover').addEventListener('click', () => run(() => roomRef('hostId').set(me.uid)));
+
+function renderPlayers() {
+  const el = $('#players'), st = S.room.status, r = S.room.round, play = st === 'playing';
+  el.className = play ? 'bottom' : st === 'lobby' ? 'top' : '';
+  const res = play && r.state === 'revealed' && (S.room.results || {})[r.id];
+  el.innerHTML = players().map(p => {
+    const psy = play && p.id === r.psychicId, lk = play && r.state === 'betting' && !psy && isLocked(p.id);
+    const got = res && res.bets && res.bets[p.id] != null ? points(res.bets[p.id], res.target) : 0;
+    const info = [p.name, p.id === me.uid && 'אני', !p.online && 'לא מחובר', psy && 'רמזן', lk && 'נעל הימור', play && score(p.id) + ' נקודות'].filter(Boolean).join(', ');
+    return `<li><button class="chip${p.id === me.uid ? ' me' : ''}${p.online ? '' : ' off'}" data-p="${esc(p.id)}" aria-label="${esc(info)}">${dot(p, lk ? '<span class="tick">✓</span>' : psy ? '<span class="psyb">?</span>' : '')}<bdi class="nm">${esc(p.name)}</bdi>${!play && p.id === S.room.hostId ? '<span class="tagp">מארח</span>' : ''}${play ? `<span class="sc">${score(p.id)}</span>` : ''}${got ? `<span class="plus">+${got}</span>` : ''}</button></li>`;
+  }).join('');
+}
+$('#players').addEventListener('click', e => {
+  const b = e.target.closest('[data-p]'); if (!b || !S.room) return;
+  const id = b.dataset.p, p = S.room.players[id];
+  if (id === me.uid) return openColor();
+  if (isHost() && p) ask('להוציא את ' + p.name + ' מהחדר?', 'להוציא', () =>
+    roomRef().update({ ['players/' + id]: null, ['colors/' + p.color]: null }).catch(() => toast(NETERR)));
+});
+function openColor() { $$('dialog[open]').forEach(d => d.close()); paintPalette($('#d-palette'), S.room.players[me.uid].color, S.room.colors || {}); $('#d-color').showModal(); }
+
+function renderLobby() {
+  const h = isHost(), n = players().filter(p => p.online).length;
+  $$('#turns button').forEach(b => { b.setAttribute('aria-pressed', String(+b.dataset.turns === S.room.settings.turnsEach)); b.disabled = !h; });
+  $('#btn-start').classList.toggle('hidden', !h);
+  $('#btn-start').disabled = n < 2;
+  $('#lobby-wait').textContent = n < 2 ? 'צריך לפחות שני שחקנים' : h ? '' : 'ממתינים שהמארח יתחיל';
+}
+$('#turns').addEventListener('click', e => { const b = e.target.closest('[data-turns]'); if (b && isHost()) roomRef('settings/turnsEach').set(+b.dataset.turns).catch(() => toast(NETERR)); });
+
+/* ---------- הסקאלה ---------- */
+const CX = 200, CY = 206, RO = 192, RI = 54, STEP = Math.PI / 11;
+const pt = (r, a) => [CX + r * Math.cos(a), CY - r * Math.sin(a)];
+const mid = v => (v + .5) * STEP; /* הזווית נמדדת מצד ימין, כי 0 בימין */
+function wedge(v) {
+  const f = n => n.toFixed(2), [x1, y1] = pt(RO, v * STEP), [x2, y2] = pt(RO, (v + 1) * STEP), [x3, y3] = pt(RI, (v + 1) * STEP), [x4, y4] = pt(RI, v * STEP);
+  return `M${f(x1)} ${f(y1)}A${RO} ${RO} 0 0 0 ${f(x2)} ${f(y2)}L${f(x3)} ${f(y3)}A${RI} ${RI} 0 0 1 ${f(x4)} ${f(y4)}Z`;
+}
+const half = r => `M${CX + r} ${CY}A${r} ${r} 0 0 0 ${CX - r} ${CY}Z`;
+(() => {
+  let h = `<defs><clipPath id="up"><rect x="0" y="0" width="400" height="${CY}"/></clipPath></defs>`;
+  for (let v = 0; v < 11; v++) h += `<path class="w${v % 2 ? ' alt' : ''}" data-v="${v}" d="${wedge(v)}"/>`;
+  h += '<g id="dl-pts"></g>';
+  for (let v = 0; v < 11; v++) { const [x, y] = pt(RO - 17, mid(v)); h += `<text class="num" data-n="${v}" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${v}</text>`; }
+  h += `<g id="dl-mk"></g><g class="needle hidden" id="dl-needle"><line x1="${CX + 40}" y1="${CY}" x2="${CX + 150}" y2="${CY}"/><line class="c" id="dl-nc" x1="${CX + 40}" y1="${CY}" x2="${CX + 150}" y2="${CY}"/></g>
+    <g clip-path="url(#up)"><path class="shut open" id="dl-shut" d="${half(RO)}"/></g>
+    <path class="rim" d="${half(RO)}"/><path class="hub" d="${half(RI)}"/><text class="hubn" id="dl-hub" x="${CX}" y="${CY - 10}"></text>`;
+  $('#dial').innerHTML = h;
+  /* אותו ציור בקטן למסך הכניסה */
+  const cols = ['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9', 'c11'];
+  let a = '<g transform="translate(3 5) scale(.66)">';
+  for (let v = 0; v < 11; v++) a += `<path d="${wedge(v)}" fill="${COLORS[cols[v]][1]}" stroke="var(--ink)" stroke-width="4"/>`;
+  const [nx, ny] = pt(150, mid(7));
+  $('#hero-art').innerHTML = a + `<line x1="${CX}" y1="${CY}" x2="${nx}" y2="${ny}" stroke="var(--ink)" stroke-width="13" stroke-linecap="round"/><path d="${half(40)}" fill="var(--panel)" stroke="var(--ink)" stroke-width="5"/></g>`;
+})();
+
+const canPick = () => { const r = S.room && S.room.round; return !!r && r.state === 'betting' && !isPsy() && !isLocked(me.uid) && !S.busy; };
+function setPick(v) {
+  v = Math.max(0, Math.min(10, v));
+  if (!canPick() || v === S.pick) return;
+  S.pick = v; renderDial(); renderActs();
+}
+function pickAt(e) {
+  const b = $('#dial').getBoundingClientRect(), k = 400 / b.width;
+  const x = (e.clientX - b.left) * k - CX, y = CY - (e.clientY - b.top) * k;
+  setPick(Math.floor(Math.max(0, Math.min(Math.PI - 1e-6, y <= 0 ? (x >= 0 ? 0 : Math.PI - 1e-6) : Math.atan2(y, x))) / STEP));
+}
+{
+  const d = $('#dial'); let drag = false;
+  d.addEventListener('pointerdown', e => { if (!canPick()) return; drag = true; try { d.setPointerCapture(e.pointerId); } catch (x) {} pickAt(e); });
+  d.addEventListener('pointermove', e => { if (drag) pickAt(e); });
+  ['pointerup', 'pointercancel'].forEach(n => d.addEventListener(n, () => { drag = false; }));
+  d.addEventListener('keydown', e => {
+    const m = { ArrowLeft: 1, ArrowUp: 1, ArrowRight: -1, ArrowDown: -1 }[e.key];
+    if (m) { e.preventDefault(); setPick(S.pick == null ? 5 : S.pick + m); }
+    else if (e.key === 'Home') { e.preventDefault(); setPick(0); } else if (e.key === 'End') { e.preventDefault(); setPick(10); }
+    else if (e.key === 'Enter' && canPick() && S.pick != null) lockBet();
+  });
+}
+let mkKey = '';
+function renderDial() {
+  const r = S.room.round, psy = isPsy(), res = r.state === 'revealed' ? (S.room.results || {})[r.id] : null;
+  const target = res ? res.target : psy ? S.target : null;
+  $$('#dial .w').forEach(w => { const d = target == null ? 9 : Math.abs(+w.dataset.v - target); w.classList.toggle('t3', d === 0); w.classList.toggle('t1', d === 1); });
+  $$('#dial .num').forEach(n => n.classList.toggle('on3', target != null && +n.dataset.n === target));
+  $('#dl-shut').classList.toggle('open', !(r.state === 'clue' && !psy));
+  /* בלי סמנים (אצל הרמזן) כותבים על הפלחים כמה הם שווים */
+  $('#dl-pts').innerHTML = target != null && !res ? [-1, 0, 1].map(d => target + d).filter(v => v >= 0 && v <= 10).map(v => { const [x, y] = pt(112, mid(v)); return `<text class="pt${v === target ? ' p3' : ''}" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${v === target ? 3 : 1}</text>`; }).join('') : '';
+  const showN = !psy && S.pick != null && r.state === 'betting', nd = $('#dl-needle');
+  nd.classList.toggle('hidden', !showN);
+  if (showN) { nd.style.transform = `rotate(${-mid(S.pick) * 180 / Math.PI}deg)`; $('#dl-nc').style.stroke = colorOf(S.room.players[me.uid])[1]; }
+  $('#dl-hub').textContent = target != null ? target : showN ? S.pick : r.state === 'clue' && !psy ? '' : '?';
+  const d = $('#dial'), can = canPick();
+  d.classList.toggle('play', can);
+  d.style.touchAction = can ? 'none' : 'auto';
+  d.setAttribute('aria-disabled', String(!can));
+  d.setAttribute('aria-valuenow', S.pick == null ? 5 : S.pick);
+  d.setAttribute('aria-valuetext', S.pick == null ? 'עוד לא נבחר' : S.pick + ' מתוך 10');
+  /* סמני השחקנים */
+  const key = res ? r.id + JSON.stringify([res.bets, players().map(p => p.color + p.name)]) : '';
+  if (key === mkKey) return;
+  mkKey = key;
+  const by = {};
+  if (res) players().forEach(p => { const b = (res.bets || {})[p.id]; if (b != null) (by[b] = by[b] || []).push(p); });
+  let h = '', i = 0;
+  for (const v of Object.keys(by)) {
+    const g = by[v], two = g.length > 4, rad = two ? 9 : 12.5;
+    g.forEach((p, k) => {
+      const R = two ? 148 - Math.floor(k / 2) * 17 : 146 - k * 25, off = two ? (k % 2 ? -1 : 1) * Math.min(9.5, R * .115) / R : 0;
+      const [x, y] = pt(R, mid(+v) + off), c = colorOf(p);
+      h += `<g class="mk" style="animation-delay:${.35 + .09 * i++}s"><title>${esc(p.name)}</title><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${rad}" fill="${c[1]}"/><text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${two ? 11 : 15}" fill="${c[2]}">${esc(letter(p.name))}</text></g>`;
+    });
+  }
+  $('#dl-mk').innerHTML = h;
+}
+
+/* ---------- מסך המשחק ---------- */
+function put(el, html) { if (el._h !== html) { el._h = html; el.innerHTML = html; } }
+function renderGame() {
+  const room = S.room, r = room.round, psy = isPsy();
+  const done = Object.keys(room.results || {}).filter(k => k !== r.id).length;
+  $('#g-psy').innerHTML = psy ? 'הרמז שלך' : `הרמז של <bdi>${esc(pname(r.psychicId))}</bdi>`;
+  $('#g-round').textContent = 'סיבוב ' + (done + 1);
+  $('#g-a').textContent = r.card.a; $('#g-b').textContent = r.card.b;
+  $('#g-swap').classList.toggle('hidden', !((psy || isHost()) && r.state !== 'revealed'));
+  $('#g-clue').classList.toggle('hidden', !(psy && r.state === 'clue'));
+  $('#m-skip').classList.toggle('hidden', !(isHost() && r.state !== 'revealed'));
+  $('#m-end').classList.toggle('hidden', !isHost());
+  renderDial(); renderSay(); renderActs();
+}
+function renderSay() {
+  const r = S.room.round, psy = isPsy(), clue = r.clue ? `<div class="clue"><bdi>${esc(r.clue)}</bdi></div>` : '';
+  const res = (S.room.results || {})[r.id];
+  let hint = '';
+  if (r.state === 'clue') hint = psy ? (S.target == null ? 'מגרילים מספר' : `המספר הסודי הוא ${S.target}. מה נמצא שם?`) : (S.room.players[r.psychicId] || {}).online ? 'חושבים על רמז' : 'הרמזן לא מחובר';
+  else if (r.state === 'betting') {
+    const all = players().filter(p => p.id !== r.psychicId && (p.online || isLocked(p.id))), n = all.filter(p => isLocked(p.id)).length;
+    hint = psy || isLocked(me.uid) ? `נעלו ${n} מתוך ${all.length}` : S.pick == null ? 'איפה זה על הסקאלה?' : 'אפשר עוד לשנות';
+  } else if (!res) hint = 'חושפים';
+  else if (psy) { const k = Object.values(res.bets || {}).filter(b => b === res.target).length; hint = k === 0 ? 'אף אחד לא פגע בול' : k === 1 ? 'אחד פגע בול' : k + ' פגעו בול'; }
+  else { const b = (res.bets || {})[me.uid]; hint = b == null ? 'לא הימרת בסיבוב הזה' : ['לא הפעם', 'קרוב! נקודה אחת', '', 'בול! 3 נקודות'][points(b, res.target)]; }
+  put($('#g-say'), clue + `<div class="hint">${esc(hint)}</div>`);
+}
+function renderActs() {
+  const r = S.room.round, psy = isPsy(), h = isHost(), locked = isLocked(me.uid), b = [];
+  const dis = S.busy ? 'disabled' : '';
+  if (r.state === 'clue') { if (psy) b.push(`<button class="btn primary" data-g="open" ${S.target == null ? 'disabled' : dis}>פתיחת הימורים</button>`); }
+  else if (r.state === 'betting') {
+    if (!psy) b.push(locked ? `<button class="btn" data-g="unlock" ${dis}>שינוי ההימור</button>` : `<button class="btn primary" data-g="lock" ${S.pick == null ? 'disabled' : dis}>${S.pick == null ? 'בחרו מספר' : 'נעילה על ' + S.pick}</button>`);
+    if (psy || (h && locked)) b.push(`<button class="btn" data-g="reveal" ${dis}>לחשוף עכשיו</button>`);
+  } else if ((S.room.results || {})[r.id]) {
+    if (psy || h) b.push(`<button class="btn primary" data-g="next" ${dis}>${nextPsychic(false) ? 'לסיבוב הבא' : 'לתוצאות'}</button>`);
+    else b.push(`<button class="btn" disabled>ממתינים לסיבוב הבא</button>`);
+  }
+  put($('#g-acts'), b.join(''));
+}
+$('#g-acts').addEventListener('click', e => {
+  const b = e.target.closest('[data-g]'); if (!b || !S.room) return;
+  const f = { open: openBets, lock: lockBet, unlock: unlockBet, next: nextRound }[b.dataset.g];
+  if (f) return f();
+  if (waitingFor().length) ask('לא כולם נעלו. לחשוף בכל זאת?', 'לחשוף', reveal); else reveal();
+});
+$('#g-clue').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+$('#g-swap').addEventListener('click', () => openCard('swap'));
+$('#g-menu').addEventListener('click', () => $('#d-menu').showModal());
+
+function renderEnd() {
+  const ps = players().map(p => ({ ...p, s: score(p.id) })).sort((a, b) => b.s - a.s), top = ps.filter(p => p.s === ps[0].s);
+  $('#e-winner').textContent = top.length === 1 ? 'הניצחון של ' + top[0].name + '!' : top.length === ps.length ? 'תיקו של כולם!' : 'תיקו: ' + top.map(p => p.name).join(', ');
+  $('#e-board').innerHTML = ps.map(p => `<li>${dot(p)}<bdi class="nm">${esc(p.name)}</bdi><span class="sc">${p.s}</span></li>`).join('');
+  $('#btn-again').classList.toggle('hidden', !isHost()); $('#e-wait').classList.toggle('hidden', isHost());
+}
+
+/* ---------- אירועים כלליים ---------- */
+async function share() {
+  const url = location.origin + location.pathname + '?room=' + S.code;
+  if (navigator.share) { try { await navigator.share({ title: 'על הספקטרום', text: 'בואו לשחק על הספקטרום. חדר ' + S.code, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); toast('הקישור הועתק'); } catch (e) { toast(url); }
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-close]'); if (c) c.closest('dialog').close();
+  if (e.target.tagName === 'DIALOG') e.target.close();
+  const a = e.target.closest('[data-act]'); if (!a || !S.room) return;
+  const act = a.dataset.act;
+  if ($('#d-menu').open) $('#d-menu').close();
+  if (act === 'share') share();
+  if (act === 'addcard') openCard('add');
+  if (act === 'color') openColor();
+  if (act === 'leave') ask('לצאת מהחדר?', 'יציאה', leaveRoom);
+  if (act === 'skip') nextRound();
+  if (act === 'end') ask('לסיים את המשחק עכשיו?', 'סיום', () => run(() => roomRef('status').set('ended')));
+});
+$('#btn-main').addEventListener('click', async e => { const b = e.currentTarget; b.disabled = true; await (S.joinCode ? joinRoom(S.joinCode) : createRoom()); b.disabled = false; });
+$('#btn-join').addEventListener('click', () => joinRoom($('#join-code').value));
+$('#join-code').addEventListener('keydown', e => { if (e.key === 'Enter') joinRoom(e.target.value); });
+$('#btn-rejoin').addEventListener('click', e => joinRoom(e.currentTarget.dataset.code));
+$('#btn-otherroom').addEventListener('click', () => { watchJoin(null); try { history.replaceState(null, '', location.pathname); } catch (e) {} homeMode(); });
+$('#btn-start').addEventListener('click', startGame);
+$('#btn-again').addEventListener('click', () => run(() => roomRef('status').set('lobby')));
+
+document.addEventListener('keydown', () => document.body.classList.add('kb'), true);
+document.addEventListener('pointerdown', () => document.body.classList.remove('kb'), true);
+
+/* ---------- פתיחה ---------- */
+homeMode();
+(async () => {
+  const code = (new URLSearchParams(location.search).get('room') || '').replace(/\D/g, '');
+  if (code.length !== 4) return;
+  S.joinCode = code; homeMode();
+  if (!(await needAuth())) return;
+  try {
+    const s = await db.ref('rooms/' + code + '/hostId').get();
+    if (!s.exists()) { toast('לא מצאנו חדר ' + code); $('#btn-otherroom').click(); return; }
+    const p = (await db.ref(`rooms/${code}/players/${me.uid}`).get()).val();
+    if (S.code) return;
+    if (p) { me.name = p.name; me.color = p.color; enterRoom(code); return; }
+    watchJoin(code); homeMode();
+  } catch (e) { toast(NETERR); }
+})();
+async function checkVersion() {
+  if (location.protocol !== 'https:') return;
+  try { const j = await (await fetch('version.json?t=' + Date.now(), { cache: 'no-store' })).json(); if (j.v && j.v !== APP_VERSION) $('#update').classList.remove('hidden'); } catch (e) {}
+}
+$('#btn-update').addEventListener('click', () => location.reload());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkVersion(); });
+setInterval(checkVersion, 15 * 60000); checkVersion();
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
