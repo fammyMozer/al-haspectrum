@@ -115,18 +115,20 @@ body.ingame .wrap{padding-bottom:0;padding-top:8px}
 #dial{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none;overflow:visible}
 #dial{outline:none}
 body.kb #dial:focus-visible{outline:3px solid var(--lead);border-radius:20px}
-#dial .w{fill:var(--wedge);stroke:var(--ink);stroke-width:1.5;transition:fill .15s}
-#dial .w.alt{fill:var(--wedge2)}
-#dial .rg{fill:var(--panel);stroke:var(--ink);stroke-width:1.5;transition:fill .4s}
-#dial .rg.t3{fill:var(--lead)}#dial .rg.t1{fill:var(--near)}
+#dial .face{fill:var(--wedge);stroke:none}
+#dial .mine{stroke:none}
+#dial .rg{fill:var(--wedge2);stroke:var(--ink);stroke-width:1.5}
+#dial .an{stroke:var(--ink);stroke-width:1.5}
+#dial .an.t3{fill:var(--lead)}#dial .an.t1{fill:var(--near)}
 #dial .num{font:600 17px var(--body);fill:var(--ink);text-anchor:middle;dominant-baseline:central;pointer-events:none}
 #dial .num.on3{fill:var(--on-lead)}
 #dial .rim{fill:none;stroke:var(--ink);stroke-width:4}
 #dial .hub{fill:var(--panel);stroke:var(--ink);stroke-width:3}
-#dial .hubn{font:400 40px var(--display);fill:var(--ink);text-anchor:middle}
+#dial .hubn{direction:ltr;font:400 34px var(--display);fill:var(--ink);text-anchor:middle}
 #dial .shut{fill:var(--lead);stroke:var(--ink);stroke-width:2;transform-origin:200px 206px;transition:transform .7s cubic-bezier(.5,0,.2,1)}
 #dial .shut.open{transform:rotate(-180deg)}
-#dial .needle{transform-origin:200px 206px;transition:transform .12s}
+#dial .needle{transform-origin:200px 206px;transition:opacity .2s}
+#dial .needle.idle{opacity:.4}
 #dial .grow{transform-origin:200px 206px;animation:grow .5s cubic-bezier(.3,1.2,.5,1) backwards}
 @keyframes grow{from{transform:scale(0)}to{transform:none}}
 #dial.play{cursor:pointer}
@@ -193,11 +195,11 @@ dialog::backdrop{background:rgba(6,20,24,.62)}
   <button class="link hidden" id="btn-otherroom" style="display:block;margin:0 auto">למסך הראשי</button>
   <details><summary>איך משחקים?</summary>
     <ol>
-      <li>בכל סיבוב יש כרטיס עם שני קצוות, ומספר סודי בין 1 ל-10&rlm;.</li>
-      <li>רק נותן הרמז רואה את המספר, והרמז שלו צריך להתאים למקום הזה על הסקאלה.</li>
-      <li>כל השאר מהמרים בסתר לאיזה מספר נותן הרמז מתכוון.</li>
-      <li>פגיעה מדויקת: 3 נקודות. טעות של דרגה אחת: נקודה אחת.</li>
-      <li>גם נותן הרמז מרוויח: 2 נקודות על כל מי שפגע בול, ונקודה על כל מי שטעה בדרגה אחת.</li>
+      <li>בכל סיבוב יש כרטיס עם שני קצוות, ונקודה סודית על הסקאלה שביניהם.</li>
+      <li>רק נותן הרמז רואה איפה הנקודה, והרמז שלו צריך להתאים למקום הזה.</li>
+      <li>כל השאר מזיזים מחט, ומהמרים בסתר לאיזה מקום נותן הרמז מתכוון.</li>
+      <li>מחט בתוך התחום הכהה: 3 נקודות. בתחום הבהיר שלידו: נקודה אחת.</li>
+      <li>גם נותן הרמז מרוויח: 2 נקודות על כל מי שפגע בול, ונקודה על כל מי שפגע ליד.</li>
     </ol>
   </details>
 </section>
@@ -225,9 +227,9 @@ dialog::backdrop{background:rgba(6,20,24,.62)}
     <button class="btn hidden" id="g-swap" style="min-height:44px;font-size:15px;padding:4px 14px">החלפת כרטיס</button>
     <button class="icon" id="g-menu" aria-label="תפריט"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
   </div>
-  <div class="ends"><div class="end a"><i>1</i><span id="g-a"></span></div><div class="end b"><i>10</i><span id="g-b"></span></div></div>
+  <div class="ends"><div class="end a"><span id="g-a"></span></div><div class="end b"><span id="g-b"></span></div></div>
   <div class="say" id="g-say" aria-live="polite"></div>
-  <div class="dialbox"><svg id="dial" viewBox="0 0 400 212" role="slider" aria-label="ההימור שלי" aria-valuemin="1" aria-valuemax="10" tabindex="0"></svg></div>
+  <div class="dialbox"><svg id="dial" viewBox="0 0 400 212" role="slider" aria-label="ההימור שלי" aria-valuemin="0" aria-valuemax="180" tabindex="0"></svg></div>
   <input type="text" id="g-clue" class="hidden" maxlength="60" placeholder="הרמז שלך" aria-label="רמז בכתב" enterkeyhint="done">
   <div class="acts" id="g-acts"></div>
 </section>
@@ -258,11 +260,11 @@ dialog::backdrop{background:rgba(6,20,24,.62)}
 
 <dialog id="d-card"><div class="dh"><h2 id="dc-title"></h2><button class="icon" data-close aria-label="סגירה">✕</button></div>
   <div class="stack">
-    <p id="dc-warn" class="hidden" style="margin:0;font-weight:500">ההימורים של הסיבוב הזה יתבטלו, ויוגרל מספר חדש.</p>
+    <p id="dc-warn" class="hidden" style="margin:0;font-weight:500">ההימורים של הסיבוב הזה יתבטלו, ותוגרל נקודה חדשה.</p>
     <div id="dc-random" class="stack"><button class="btn primary block" id="dc-rand">כרטיס אקראי אחר</button><div class="or">או כרטיס חדש</div></div>
     <form class="stack" id="dc-form">
-      <div><label class="lab" for="dc-a">הקצה של 1</label><input type="text" id="dc-a" maxlength="30" placeholder="למשל: זול" autocomplete="off"></div>
-      <div><label class="lab" for="dc-b">הקצה של 10</label><input type="text" id="dc-b" maxlength="30" placeholder="למשל: יקר" autocomplete="off"></div>
+      <div><label class="lab" for="dc-a">הקצה הימני</label><input type="text" id="dc-a" maxlength="30" placeholder="למשל: זול" autocomplete="off"></div>
+      <div><label class="lab" for="dc-b">הקצה השמאלי</label><input type="text" id="dc-b" maxlength="30" placeholder="למשל: יקר" autocomplete="off"></div>
       <label class="check"><input type="checkbox" id="dc-save">לשמור גם למשחקים הבאים</label>
       <button class="btn block" id="dc-ok"></button>
     </form>
@@ -276,7 +278,7 @@ dialog::backdrop{background:rgba(6,20,24,.62)}
 <script>
 (() => {
 'use strict';
-const APP_VERSION = '2026-12-26e';
+const APP_VERSION = '2026-12-26f';
 /* ההגדרות האלה ציבוריות מטבען. מי יכול לקרוא ולכתוב נקבע ב-database.rules.json */
 firebase.initializeApp({
   apiKey: "AIzaSyB44RznBFMQumbZ9Nn7Vagv62ZJ5nskry8",
@@ -352,7 +354,10 @@ const players = () => { const o = (S.room && S.room.players) || {}; return Objec
 const isHost = () => !!S.room && S.room.hostId === me.uid;
 const isPsy = () => !!(S.room && S.room.round && S.room.round.psychicId === me.uid);
 const pname = id => { const p = S.room && S.room.players && S.room.players[id]; return p ? p.name : 'שחקן שיצא'; };
-const points = (bet, target) => { const d = Math.abs(bet - target); return d === 0 ? 3 : d === 1 ? 1 : 0; };
+/* מיקום על הסקאלה: 0 (ימין) עד 360 (שמאל), בחצאי מעלות. תחום של 3 נקודות הוא 1/12 מהקשת (15 מעלות),
+   ומכל צד שלו עוד 1/12 של נקודה אחת */
+const FULL = 360, IN3 = 15, IN1 = 45;
+const points = (bet, target) => { const d = Math.abs(bet - target); return d <= IN3 ? 3 : d <= IN1 ? 1 : 0; };
 /* נותן הרמז: 2 על כל מי שפגע בול, 1 על כל מי שפגע ליד */
 const cluePoints = r => Object.values(r.bets || {}).reduce((n, b) => n + [0, 1, 0, 2][points(b, r.target)], 0);
 function score(id) {
@@ -573,7 +578,7 @@ function openCard(mode) {
   $$('dialog[open]').forEach(d => d.close());
   $('#d-card').showModal();
 }
-/* מחליף את הכרטיס בסיבוב. בשלב הרמז המספר הסודי נשאר. אחרי פתיחת ההימורים נפתח סיבוב נקי */
+/* מחליף את הכרטיס בסיבוב. בשלב הרמז הנקודה הסודית נשארת. אחרי פתיחת ההימורים נפתח סיבוב נקי */
 async function swapCard(card, up) {
   const r = S.room.round;
   if (!r || r.state === 'revealed') { toast('הסיבוב כבר נחשף'); return; }
@@ -653,16 +658,16 @@ const lockBet = () => run(async () => {
 const unlockBet = () => run(() => roomRef('locked/' + me.uid).remove());
 const reveal = () => run(() => roomRef('round/state').set('revealed'));
 
-/* המספר הסודי נמצא מחוץ לחדר. רק נותן הרמז יכול לקרוא אותו לפני החשיפה */
+/* הנקודה הסודית נמצאת מחוץ לחדר. רק נותן הרמז יכול לקרוא אותה לפני החשיפה */
 async function loadTarget(id) {
   const ref = db.ref(`targets/${S.code}/${id}`);
   for (let i = 0; i < 5 && S.rid === id; i++) {
     try {
       let v = (await ref.get()).val();
       if (v == null) {
-        const a = new Uint32Array(1); let x;
-        do { crypto.getRandomValues(a); x = a[0]; } while (x >= 4294967290);
-        v = x % 10 + 1;
+        /* התחום של 3 הנקודות תמיד נכנס כולו בסקאלה */
+        const a = new Uint32Array(1); crypto.getRandomValues(a);
+        v = IN3 + a[0] % (FULL - 2 * IN3 + 1);
         await ref.set(v);
       }
       if (S.rid === id) { S.target = v; render(); }
@@ -776,20 +781,20 @@ function renderLobby() {
 $('#turns').addEventListener('click', e => { const b = e.target.closest('[data-turns]'); if (b && isHost()) roomRef('settings/turnsEach').set(+b.dataset.turns).catch(() => toast(NETERR)); });
 
 /* ---------- הסקאלה ---------- */
-const CX = 200, CY = 206, RO = 192, RB = 160, RI = 54, STEP = Math.PI / 10;
+const CX = 200, CY = 206, RO = 192, RB = 160, RI = 54;
 const pt = (r, a) => [CX + r * Math.cos(a), CY - r * Math.sin(a)];
-const mid = v => (v - .5) * STEP; /* הזווית נמדדת מצד ימין, כי 1 בימין */
-function wedge(v, RO, RI) {
-  const f = n => n.toFixed(2), [x1, y1] = pt(RO, (v - 1) * STEP), [x2, y2] = pt(RO, v * STEP), [x3, y3] = pt(RI, v * STEP), [x4, y4] = pt(RI, (v - 1) * STEP);
+const ang = v => v / FULL * Math.PI; /* הזווית נמדדת מצד ימין */
+function sector(a, b, RO, RI) {
+  const f = n => n.toFixed(2), [x1, y1] = pt(RO, a), [x2, y2] = pt(RO, b), [x3, y3] = pt(RI, b), [x4, y4] = pt(RI, a);
   return `M${f(x1)} ${f(y1)}A${RO} ${RO} 0 0 0 ${f(x2)} ${f(y2)}L${f(x3)} ${f(y3)}A${RI} ${RI} 0 0 1 ${f(x4)} ${f(y4)}Z`;
 }
 const half = r => `M${CX + r} ${CY}A${r} ${r} 0 0 0 ${CX - r} ${CY}Z`;
 (() => {
   let h = `<defs><clipPath id="up"><rect x="0" y="0" width="400" height="${CY}"/></clipPath></defs>`;
-  for (let v = 1; v < 11; v++) h += `<path class="w${v % 2 ? ' alt' : ''}" data-v="${v}" d="${wedge(v, RB, RI)}"/>`;
+  h += `<path class="face" d="${half(RB)}"/><path class="mine" id="dl-mine"/>`;
   h += `<g clip-path="url(#up)"><g id="dl-mk"></g><g class="needle ln hidden" id="dl-needle"></g></g>`;
-  /* הקשת החיצונית: המספרים, ובחשיפה גם התשובה */
-  for (let v = 1; v < 11; v++) { const [x, y] = pt((RO + RB) / 2, mid(v)); h += `<path class="rg" data-v="${v}" d="${wedge(v, RO, RB)}"/><text class="num" data-n="${v}" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${v}</text>`; }
+  /* הקשת החיצונית: בחשיפה מסומנת בה התשובה */
+  h += `<path class="rg" d="${sector(0, Math.PI, RO, RB)}"/><g id="dl-ans"></g>`;
   h += `
     <g clip-path="url(#up)"><path class="shut open" id="dl-shut" d="${half(RO)}"/></g>
     <path class="rim" d="${half(RO)}"/><path class="hub" d="${half(RI)}"/><text class="hubn" id="dl-hub" x="${CX}" y="${CY - 10}"></text>`;
@@ -797,21 +802,21 @@ const half = r => `M${CX + r} ${CY}A${r} ${r} 0 0 0 ${CX - r} ${CY}Z`;
   /* אותו ציור בקטן למסך הכניסה */
   const cols = ['c0', 'c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9'];
   let a = '<g transform="translate(3 5) scale(.66)">';
-  for (let v = 1; v < 11; v++) a += `<path d="${wedge(v, RO, RI)}" fill="${COLORS[cols[v - 1]][1]}" stroke="var(--ink)" stroke-width="4"/>`;
-  const [nx, ny] = pt(150, mid(7));
+  for (let v = 1; v < 11; v++) a += `<path d="${sector((v - 1) * Math.PI / 10, v * Math.PI / 10, RO, RI)}" fill="${COLORS[cols[v - 1]][1]}" stroke="var(--ink)" stroke-width="4"/>`;
+  const [nx, ny] = pt(150, .65 * Math.PI);
   $('#hero-art').innerHTML = a + `<line x1="${CX}" y1="${CY}" x2="${nx}" y2="${ny}" stroke="var(--ink)" stroke-width="13" stroke-linecap="round"/><path d="${half(40)}" fill="var(--panel)" stroke="var(--ink)" stroke-width="5"/></g>`;
 })();
 
 const canPick = () => { const r = S.room && S.room.round; return !!r && r.state === 'betting' && !isPsy() && !isLocked(me.uid) && !S.busy; };
 function setPick(v) {
-  v = Math.max(1, Math.min(10, v));
+  v = Math.max(0, Math.min(FULL, Math.round(v)));
   if (!canPick() || v === S.pick) return;
   S.pick = v; renderDial(); renderActs();
 }
 function pickAt(e) {
   const b = $('#dial').getBoundingClientRect(), k = 400 / b.width;
   const x = (e.clientX - b.left) * k - CX, y = CY - (e.clientY - b.top) * k;
-  setPick(Math.floor(Math.max(0, Math.min(Math.PI - 1e-6, y <= 0 ? (x >= 0 ? 0 : Math.PI - 1e-6) : Math.atan2(y, x))) / STEP) + 1);
+  setPick((y <= 0 ? (x >= 0 ? 0 : Math.PI) : Math.atan2(y, x)) / Math.PI * FULL);
 }
 {
   const d = $('#dial'); let drag = false;
@@ -820,12 +825,12 @@ function pickAt(e) {
   ['pointerup', 'pointercancel'].forEach(n => d.addEventListener(n, () => { drag = false; }));
   d.addEventListener('keydown', e => {
     const m = { ArrowLeft: 1, ArrowUp: 1, ArrowRight: -1, ArrowDown: -1 }[e.key];
-    if (m) { e.preventDefault(); setPick(S.pick == null ? 5 : S.pick + m); }
-    else if (e.key === 'Home') { e.preventDefault(); setPick(1); } else if (e.key === 'End') { e.preventDefault(); setPick(10); }
+    if (m) { e.preventDefault(); setPick((S.pick == null ? FULL / 2 : S.pick) + m * 4); }
+    else if (e.key === 'Home') { e.preventDefault(); setPick(0); } else if (e.key === 'End') { e.preventDefault(); setPick(FULL); }
     else if (e.key === 'Enter' && canPick() && S.pick != null) lockBet();
   });
 }
-/* קווים מהמרכז עד הקשת. כמה שחקנים על אותו מספר: קווים מקבילים, ממורכזים בפלח */
+/* קווים מהמרכז עד הקשת. כמה שחקנים בדיוק באותו מקום: קווים מקבילים */
 function stripes(cols) {
   const n = cols.length, step = Math.min(5.5, 27 / n), w = Math.min(4, step * .8);
   return cols.map((c, i) => `<rect x="${CX + 48}" y="${(CY + (i - (n - 1) / 2) * step - w / 2).toFixed(2)}" width="${RB - 48}" height="${w.toFixed(2)}" fill="${c}"/>`).join('');
@@ -834,22 +839,31 @@ let mkKey = '';
 function renderDial() {
   const r = S.room.round, psy = isPsy(), res = r.state === 'revealed' ? (S.room.results || {})[r.id] : null;
   const target = res ? res.target : psy ? S.target : null;
-  $$('#dial .rg').forEach(w => { const d = target == null ? 9 : Math.abs(+w.dataset.v - target); w.classList.toggle('t3', d === 0); w.classList.toggle('t1', d === 1); });
-  $$('#dial .num').forEach(n => n.classList.toggle('on3', target != null && +n.dataset.n === target));
+  /* התשובה: תחום של 3 נקודות ושני תחומים של נקודה אחת, חתוכים בקצות הסקאלה */
+  put($('#dl-ans'), target == null ? '' : [[-IN1, -IN3, 1], [IN3, IN1, 1], [-IN3, IN3, 3]].map(([a, b, n]) => {
+    a = Math.max(0, target + a); b = Math.min(FULL, target + b);
+    if (b - a < 1) return '';
+    const [x, y] = pt((RO + RB) / 2, ang((a + b) / 2));
+    return `<path class="an t${n}" d="${sector(ang(a), ang(b), RO, RB)}"/>` + (b - a < 12 ? '' : `<text class="num${n === 3 ? ' on3' : ''}" x="${x.toFixed(1)}" y="${y.toFixed(1)}">${n}</text>`);
+  }).join(''));
   $('#dl-shut').classList.toggle('open', !(r.state === 'clue' && !psy));
-  const showN = !psy && S.pick != null && r.state === 'betting', nd = $('#dl-needle');
-  nd.classList.toggle('hidden', !showN);
-  if (showN) { nd.style.transform = `rotate(${-mid(S.pick) * 180 / Math.PI}deg)`; put(nd, stripes([colorOf(S.room.players[me.uid])[1]])); }
-  $('#dl-hub').textContent = target != null ? target : showN ? S.pick : r.state === 'clue' && !psy ? '' : '?';
+  /* המחט: אצל המנחש היא שלו, ולפני שזזה היא חיוורת באמצע. אצל נותן הרמז היא מראה את הנקודה הסודית */
+  const bet = !psy && r.state === 'betting', at = bet ? (S.pick == null ? FULL / 2 : S.pick) : psy && !res ? target : null, nd = $('#dl-needle');
+  nd.classList.toggle('hidden', at == null);
+  nd.classList.toggle('idle', bet && S.pick == null);
+  if (at != null) { nd.style.transform = `rotate(${(-at / 2).toFixed(1)}deg)`; put(nd, stripes([psy ? 'var(--ink)' : colorOf(S.room.players[me.uid])[1]])); }
+  const mePts = !res ? null : psy ? cluePoints(res) : (res.bets || {})[me.uid] == null ? 0 : points(res.bets[me.uid], res.target);
+  $('#dl-hub').textContent = mePts == null ? '' : mePts ? '+' + mePts : '0';
   const d = $('#dial'), can = canPick();
   d.classList.toggle('play', can);
   d.style.touchAction = can ? 'none' : 'auto';
   d.setAttribute('aria-disabled', String(!can));
-  d.setAttribute('aria-valuenow', S.pick == null ? 5 : S.pick);
-  d.setAttribute('aria-valuetext', S.pick == null ? 'עוד לא נבחר' : S.pick + ' מתוך 10');
-  /* הפלח שבחרתי נצבע בגוון עדין של הצבע שלי, גם אחרי החשיפה */
-  const mine = res ? (res.bets || {})[me.uid] : showN ? S.pick : null;
-  $$('#dial .w').forEach(w => { w.style.fill = mine != null && +w.dataset.v === mine ? `color-mix(in srgb, ${colorOf(S.room.players[me.uid])[1]} 30%, var(--wedge))` : ''; });
+  d.setAttribute('aria-valuenow', Math.round((S.pick == null ? FULL / 2 : S.pick) / 2));
+  d.setAttribute('aria-valuetext', S.pick == null ? 'עוד לא נבחר' : Math.round(S.pick / FULL * 100) + ' אחוז מהקצה הימני');
+  /* התחום סביב המחט שלי, ברוחב של 3 נקודות, בגוון עדין של הצבע שלי. נשאר גם אחרי החשיפה */
+  const mine = res ? (res.bets || {})[me.uid] : bet ? S.pick : null, mb = $('#dl-mine');
+  mb.setAttribute('d', mine == null ? '' : sector(ang(Math.max(0, mine - IN3)), ang(Math.min(FULL, mine + IN3)), RB, RI));
+  mb.style.fill = mine == null ? '' : `color-mix(in srgb, ${colorOf(S.room.players[me.uid])[1]} 26%, var(--wedge))`;
   /* סמני השחקנים */
   const key = res ? r.id + JSON.stringify([res.bets, players().map(p => p.color + p.name)]) : '';
   if (key === mkKey) return;
@@ -857,7 +871,7 @@ function renderDial() {
   const by = {};
   if (res) players().sort(byColor).forEach(p => { const b = (res.bets || {})[p.id]; if (b != null) (by[b] = by[b] || []).push(p); });
   let h = '', i = 0;
-  for (const v of Object.keys(by)) h += `<g class="ln" data-v="${v}" transform="rotate(${(-mid(+v) * 180 / Math.PI).toFixed(2)} ${CX} ${CY})"><title>${esc(by[v].map(p => p.name).join(', '))}</title><g class="grow" style="animation-delay:${(.25 + .12 * i++).toFixed(2)}s">${stripes(by[v].map(p => colorOf(p)[1]))}</g></g>`;
+  for (const v of Object.keys(by)) h += `<g class="ln" data-v="${v}" transform="rotate(${(-v / 2).toFixed(2)} ${CX} ${CY})"><title>${esc(by[v].map(p => p.name).join(', '))}</title><g class="grow" style="animation-delay:${(.25 + .12 * i++).toFixed(2)}s">${stripes(by[v].map(p => colorOf(p)[1]))}</g></g>`;
   $('#dl-mk').innerHTML = h;
 }
 
@@ -875,16 +889,18 @@ function renderGame() {
   $('#m-end').classList.toggle('hidden', !isHost());
   renderDial(); renderSay(); renderActs();
 }
-/* שורות שמתחלפות בזמן ההמתנה לרמז. ככל שעובר זמן, הן פחות סבלניות */
+/* שורות שמתחלפות בזמן ההמתנה לרמז. ככל שעובר זמן, הן פחות סבלניות:
+   בכל סיבוב שתי שורות מהקבוצה הראשונה, שתיים מהשנייה, ואז השלישית */
 const WAIT_LINES = [
   ['רמז טוב לוקח זמן. רמז גרוע גם', 'הגלגלים מסתובבים', 'הרמז כבר על קצה הלשון', 'עוד רגע. או שניים. או שבעה', 'קצה חוט אותר, החיפושים נמשכים', 'יש רמז! לא, אזעקת שווא'],
   ['לא לוחצים. טוב, קצת לוחצים', 'הרמז תקוע בפקק באיילון', 'השקט הזה מחשיד', 'זה רמז, לא עבודת דוקטורט', 'בינתיים אפשר להכין קפה', 'הסבלנות שלכם חשובה לנו'],
   ['הקפה כבר התקרר', 'מישהו בדק דופק?', 'אולי נזמין פיצה?', 'גם את הפירמידות סיימו בסוף', 'בזמן הזה אפשר היה ללמוד סינית', 'הנכדים שלנו עוד יראו את הרמז', 'שולחים כלבי גישוש', 'פעם היינו צעירים, ואז חיכינו לרמז']
 ];
-const WAIT_MS = 5000;
+const WAIT_MS = 25000;
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-function waitLine(id) {
-  if (!S.wait || S.wait.id !== id) S.wait = { id, at: Date.now(), list: WAIT_LINES.flatMap(shuffle) };
+function waitLine(rid) {
+  const id = S.code + rid;
+  if (!S.wait || S.wait.id !== id) S.wait = { id, at: Date.now(), list: WAIT_LINES.flatMap((g, i) => shuffle(g).slice(0, i < 2 ? 2 : g.length)) };
   const n = Math.floor((Date.now() - S.wait.at) / WAIT_MS), L = S.wait.list, last = WAIT_LINES[2].length;
   /* כשהרשימה נגמרת, חוזרים רק על השורות האחרונות */
   return L[n < L.length ? n : L.length - last + (n - L.length) % last];
@@ -896,13 +912,13 @@ function renderSay() {
   let hint = '';
   if (r.state === 'clue') {
     const p = S.room.players[r.psychicId], who = `<bdi>${esc(pname(r.psychicId))}</bdi>`;
-    const big = psy ? (S.target == null ? 'מגרילים מספר' : `המספר הסודי הוא ${S.target}`) : 'מחכים לרמז של ' + who;
-    put($('#g-say'), `<div class="big">${big}</div>` + (psy ? '<div class="hint">מה נמצא שם על הסקאלה?</div>' : p && p.online ? `<div class="hint joke" aria-hidden="true">${esc(waitLine(r.id))}</div>` : '<div class="hint">אין חיבור כרגע. המארח יכול לדלג מהתפריט</div>'));
+    const big = psy ? (S.target == null ? 'מגרילים נקודה' : 'הנקודה הסודית כאן') : 'מחכים לרמז של ' + who;
+    put($('#g-say'), `<div class="big">${big}</div>` + (psy ? '<div class="hint">איזה רמז מתאים למקום הזה?</div>' : p && p.online ? `<div class="hint joke" aria-hidden="true">${esc(waitLine(r.id))}</div>` : '<div class="hint">אין חיבור כרגע. המארח יכול לדלג מהתפריט</div>'));
     return;
   }
   if (r.state === 'betting') {
     const all = players().filter(p => p.id !== r.psychicId && (p.online || isLocked(p.id))), n = all.filter(p => isLocked(p.id)).length;
-    hint = psy || isLocked(me.uid) ? `נעלו ${n} מתוך ${all.length}` : S.pick == null ? 'איפה זה על הסקאלה?' : 'אפשר עוד לשנות';
+    hint = psy || isLocked(me.uid) ? `נעלו ${n} מתוך ${all.length}` : S.pick == null ? 'הזיזו את המחט למקום המתאים' : 'אפשר עוד לשנות';
   } else if (!res) hint = 'חושפים';
   else if (psy) { const k = cluePoints(res); hint = k === 0 ? 'הפעם הרמז לא עזר' : (k === 1 ? 'נקודה אחת' : k + ' נקודות') + ' בזכות הרמז שלך'; }
   else { const b = (res.bets || {})[me.uid]; hint = b == null ? 'לא הימרת בסיבוב הזה' : ['לא הפעם', 'קרוב! נקודה אחת', '', 'בול! 3 נקודות'][points(b, res.target)]; }
@@ -913,7 +929,7 @@ function renderActs() {
   const dis = S.busy ? 'disabled' : '';
   if (r.state === 'clue') { if (psy) b.push(`<button class="btn primary" data-g="open" ${S.target == null || !clean($('#g-clue').value) ? 'disabled' : dis}>${clean($('#g-clue').value) ? 'פתיחת הימורים' : 'כתבו רמז'}</button>`); }
   else if (r.state === 'betting') {
-    if (!psy) b.push(locked ? `<button class="btn" data-g="unlock" ${dis}>שינוי ההימור</button>` : `<button class="btn primary" data-g="lock" ${S.pick == null ? 'disabled' : dis}>${S.pick == null ? 'בחרו מספר' : 'נעילה על ' + S.pick}</button>`);
+    if (!psy) b.push(locked ? `<button class="btn" data-g="unlock" ${dis}>שינוי ההימור</button>` : `<button class="btn primary" data-g="lock" ${S.pick == null ? 'disabled' : dis}>${S.pick == null ? 'הזיזו את המחט' : 'נעילה'}</button>`);
     if (psy || (h && locked)) b.push(`<button class="btn" data-g="reveal" ${dis}>לחשוף עכשיו</button>`);
   } else if ((S.room.results || {})[r.id]) {
     /* כל אחד יכול להמשיך. שתי שניות נעול, כדי שלחיצה בטעות לא תעלים את התוצאה */
