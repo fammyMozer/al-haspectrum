@@ -130,9 +130,10 @@ body.kb #dial:focus-visible{outline:3px solid var(--lead);border-radius:20px}
 #dial .grow{transform-origin:200px 206px;animation:grow .5s cubic-bezier(.3,1.2,.5,1) backwards}
 @keyframes grow{from{transform:scale(0)}to{transform:none}}
 #dial.play{cursor:pointer}
-.say{text-align:center;min-height:54px;display:flex;flex-direction:column;justify-content:center}
-.say .clue{font-family:var(--display);font-size:24px;line-height:1.15;overflow-wrap:anywhere}
-.say .hint{font-weight:500;color:var(--muted)}
+.say{text-align:center;min-height:66px;margin-top:4px;display:flex;flex-direction:column;justify-content:center}
+.say .clue{font-family:var(--display);font-size:clamp(24px,7.2vw,30px);line-height:1.15;overflow-wrap:anywhere}
+.say .hint{font-weight:500;color:var(--muted);font-size:18px}
+.say .big{font-family:var(--display);font-size:clamp(22px,6.6vw,28px);line-height:1.2;overflow-wrap:anywhere}
 .acts{display:flex;gap:10px}
 .acts .btn{flex:1;padding-inline:10px}
 .acts .btn.fit{flex:0 0 auto}
@@ -217,14 +218,14 @@ dialog::backdrop{background:rgba(6,20,24,.62)}
 <!-- משחק -->
 <section class="screen" id="s-game">
   <div class="gtop">
-    <div class="inf"><b id="g-psy"></b><span id="g-round"></span></div>
+    <div class="inf"><b id="g-round"></b><span id="g-psy"></span></div>
     <button class="btn hidden" id="g-swap" style="min-height:44px;font-size:15px;padding:4px 14px">החלפת כרטיס</button>
     <button class="icon" id="g-menu" aria-label="תפריט"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
   </div>
   <div class="ends"><div class="end a"><i>0</i><span id="g-a"></span></div><div class="end b"><i>10</i><span id="g-b"></span></div></div>
-  <div class="dialbox"><svg id="dial" viewBox="0 0 400 212" role="slider" aria-label="ההימור שלי" aria-valuemin="0" aria-valuemax="10" tabindex="0"></svg></div>
   <div class="say" id="g-say" aria-live="polite"></div>
-  <input type="text" id="g-clue" class="hidden" maxlength="60" placeholder="רמז בכתב (לא חובה)" aria-label="רמז בכתב" enterkeyhint="done">
+  <div class="dialbox"><svg id="dial" viewBox="0 0 400 212" role="slider" aria-label="ההימור שלי" aria-valuemin="0" aria-valuemax="10" tabindex="0"></svg></div>
+  <input type="text" id="g-clue" class="hidden" maxlength="60" placeholder="הרמז שלך" aria-label="רמז בכתב" enterkeyhint="done">
   <div class="acts" id="g-acts"></div>
 </section>
 
@@ -272,7 +273,7 @@ dialog::backdrop{background:rgba(6,20,24,.62)}
 <script>
 (() => {
 'use strict';
-const APP_VERSION = '2026-12-26c';
+const APP_VERSION = '2026-12-26d';
 /* ההגדרות האלה ציבוריות מטבען. מי יכול לקרוא ולכתוב נקבע ב-database.rules.json */
 firebase.initializeApp({
   apiKey: "AIzaSyB44RznBFMQumbZ9Nn7Vagv62ZJ5nskry8",
@@ -570,7 +571,7 @@ async function swapCard(card, up) {
   if (!r || r.state === 'revealed') { toast('הסיבוב כבר נחשף'); return; }
   if (r.state === 'clue') { up['round/card'] = card; up['round/clue'] = null; }
   else up.round = newRound(r.psychicId, card);
-  try { await roomRef().update(up); $('#d-card').close(); $('#g-clue').value = ''; } catch (e) { toast(NETERR); }
+  try { await roomRef().update(up); $('#d-card').close(); $('#g-clue').value = ''; render(); } catch (e) { toast(NETERR); }
 }
 $('#dc-rand').addEventListener('click', () => { const up = {}, c = drawCard(up); if (c) swapCard(c, up); });
 $('#dc-form').addEventListener('submit', async e => {
@@ -626,12 +627,14 @@ const nextRound = () => run(async () => {
   const up = {}, card = drawCard(up);
   if (!card) { toast('הכרטיסים עוד נטענים'); return; }
   up.round = newRound(id, card);
-  await roomRef().update(up);
+  const from = S.room.round.id;
+  try { await roomRef().update(up); }
+  catch (e) { if (S.room && S.room.status === 'playing' && S.room.round.id === from) throw e; } /* מישהו אחר לחץ רגע לפני */
 });
 const openBets = () => run(async () => {
-  if (S.target == null) return;
   const clue = clean($('#g-clue').value).slice(0, 60);
-  await roomRef('round').update({ state: 'betting', clue: clue || null });
+  if (S.target == null || !clue) return;
+  await roomRef('round').update({ state: 'betting', clue });
 });
 const lockBet = () => run(async () => {
   const id = S.room.round.id;
@@ -740,7 +743,7 @@ function renderPlayers() {
     const psy = play && p.id === r.psychicId, lk = play && r.state === 'betting' && !psy && isLocked(p.id);
     const info = [p.name, p.id === me.uid && 'אני', !p.online && 'לא מחובר', psy && 'נותן הרמז', lk && 'נעל הימור', play && score(p.id) + ' נקודות'].filter(Boolean).join(', ');
     const cls = (p.id === me.uid ? ' me' : '') + (p.online ? '' : ' off'), c = colorOf(p);
-    if (play) return `<li><button class="ball${cls}" data-p="${esc(p.id)}" data-score="${score(p.id)}" aria-label="${esc(info)}"><span style="background:${c[1]};color:${c[2]}">${psy ? '?' : score(p.id)}</span>${lk ? '<b class="tick">✓</b>' : ''}</button></li>`;
+    if (play) return `<li><button class="ball${cls}" data-p="${esc(p.id)}" data-score="${score(p.id)}" aria-label="${esc(info)}"><span style="background:${c[1]};color:${c[2]}">${score(p.id)}</span>${lk ? '<b class="tick">✓</b>' : ''}</button></li>`;
     return `<li><button class="chip${cls}" data-p="${esc(p.id)}" aria-label="${esc(info)}">${dot(p)}<bdi class="nm">${esc(p.name)}</bdi>${p.id === S.room.hostId ? '<span class="tagp">מארח</span>' : ''}</button></li>`;
   }).join('');
   if (play) document.documentElement.style.setProperty('--pb', el.offsetHeight + 'px');
@@ -855,8 +858,8 @@ function put(el, html) { if (el._h !== html) { el._h = html; el.innerHTML = html
 function renderGame() {
   const room = S.room, r = room.round, psy = isPsy();
   const done = Object.keys(room.results || {}).filter(k => k !== r.id).length;
-  $('#g-psy').innerHTML = psy ? 'הרמז שלך' : `הרמז של <bdi>${esc(pname(r.psychicId))}</bdi>`;
   $('#g-round').textContent = 'סיבוב ' + (done + 1);
+  $('#g-psy').innerHTML = psy ? 'הרמז שלך' : r.state === 'clue' ? '' : `הרמז של <bdi>${esc(pname(r.psychicId))}</bdi>`;
   $('#g-a').textContent = r.card.a; $('#g-b').textContent = r.card.b;
   $('#g-swap').classList.toggle('hidden', !((psy || isHost()) && r.state !== 'revealed'));
   $('#g-clue').classList.toggle('hidden', !(psy && r.state === 'clue'));
@@ -868,8 +871,13 @@ function renderSay() {
   const r = S.room.round, psy = isPsy(), clue = r.clue ? `<div class="clue"><bdi>${esc(r.clue)}</bdi></div>` : '';
   const res = (S.room.results || {})[r.id];
   let hint = '';
-  if (r.state === 'clue') hint = psy ? (S.target == null ? 'מגרילים מספר' : `המספר הסודי הוא ${S.target}. מה נמצא שם?`) : (S.room.players[r.psychicId] || {}).online ? 'חושבים על רמז' : 'נותן הרמז לא מחובר';
-  else if (r.state === 'betting') {
+  if (r.state === 'clue') {
+    const p = S.room.players[r.psychicId], who = `<bdi>${esc(pname(r.psychicId))}</bdi>`;
+    const big = psy ? (S.target == null ? 'מגרילים מספר' : `המספר הסודי הוא ${S.target}`) : 'מחכים לרמז של ' + who;
+    put($('#g-say'), `<div class="big">${big}</div>` + (psy ? '<div class="hint">מה נמצא שם על הסקאלה?</div>' : p && p.online ? '' : '<div class="hint">אין חיבור כרגע. המארח יכול לדלג מהתפריט</div>'));
+    return;
+  }
+  if (r.state === 'betting') {
     const all = players().filter(p => p.id !== r.psychicId && (p.online || isLocked(p.id))), n = all.filter(p => isLocked(p.id)).length;
     hint = psy || isLocked(me.uid) ? `נעלו ${n} מתוך ${all.length}` : S.pick == null ? 'איפה זה על הסקאלה?' : 'אפשר עוד לשנות';
   } else if (!res) hint = 'חושפים';
@@ -880,13 +888,14 @@ function renderSay() {
 function renderActs() {
   const r = S.room.round, psy = isPsy(), h = isHost(), locked = isLocked(me.uid), b = [];
   const dis = S.busy ? 'disabled' : '';
-  if (r.state === 'clue') { if (psy) b.push(`<button class="btn primary" data-g="open" ${S.target == null ? 'disabled' : dis}>פתיחת הימורים</button>`); }
+  if (r.state === 'clue') { if (psy) b.push(`<button class="btn primary" data-g="open" ${S.target == null || !clean($('#g-clue').value) ? 'disabled' : dis}>${clean($('#g-clue').value) ? 'פתיחת הימורים' : 'כתבו רמז'}</button>`); }
   else if (r.state === 'betting') {
     if (!psy) b.push(locked ? `<button class="btn" data-g="unlock" ${dis}>שינוי ההימור</button>` : `<button class="btn primary" data-g="lock" ${S.pick == null ? 'disabled' : dis}>${S.pick == null ? 'בחרו מספר' : 'נעילה על ' + S.pick}</button>`);
     if (psy || (h && locked)) b.push(`<button class="btn" data-g="reveal" ${dis}>לחשוף עכשיו</button>`);
   } else if ((S.room.results || {})[r.id]) {
-    if (psy || h) b.push(`<button class="btn primary" data-g="next" ${dis}>${nextPsychic(false) ? 'לסיבוב הבא' : 'לתוצאות'}</button>`);
-    else b.push(`<button class="btn" disabled>ממתינים לסיבוב הבא</button>`);
+    /* כל אחד יכול להמשיך. שתי שניות נעול, כדי שלחיצה בטעות לא תעלים את התוצאה */
+    if (S.revId !== r.id) { S.revId = r.id; S.revAt = Date.now(); setTimeout(() => { if (S.room && S.room.status === 'playing') renderActs(); }, 2050); }
+    b.push(`<button class="btn primary" data-g="next" ${Date.now() - S.revAt < 2000 ? 'disabled' : dis}>${nextPsychic(false) ? 'לסיבוב הבא' : 'לתוצאות'}</button>`);
   }
   put($('#g-acts'), b.join(''));
 }
@@ -896,6 +905,7 @@ $('#g-acts').addEventListener('click', e => {
   if (f) return f();
   if (waitingFor().length) ask('לא כולם נעלו. לחשוף בכל זאת?', 'לחשוף', reveal); else reveal();
 });
+$('#g-clue').addEventListener('input', () => { if (S.room && S.room.round) renderActs(); });
 $('#g-clue').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
 $('#g-swap').addEventListener('click', () => openCard('swap'));
 $('#g-menu').addEventListener('click', () => $('#d-menu').showModal());
